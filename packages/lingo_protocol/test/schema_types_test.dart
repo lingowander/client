@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -72,6 +74,28 @@ void main() {
       ),
       throwsA(isA<LingoProtocolException>()),
     );
+  });
+
+  test('line text and line count stay inside the size caps', () {
+    final original = jsonDecode(
+      File('${root.path}/examples/turn_output/valid_cafe_opening.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final tooLong = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    final lines = tooLong['lines'] as List<dynamic>;
+    (lines.first as Map<String, dynamic>)['text'] = 'a' * 481;
+    final lengthError = _rejection(() => TurnOutput.fromJson(tooLong));
+    expect(lengthError.path, '/lines/0/text');
+    expect(lengthError.message, contains('480'));
+
+    final tooMany = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    final many = tooMany['lines'] as List<dynamic>;
+    while (many.length < 9) {
+      many.add(jsonDecode(jsonEncode(many.first)));
+    }
+    final countError = _rejection(() => TurnOutput.fromJson(tooMany));
+    expect(countError.path, '/lines');
+    expect(countError.message, contains('8'));
   });
 
   test(

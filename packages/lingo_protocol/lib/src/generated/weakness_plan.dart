@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // Generated from packages/lingo_protocol/schema/*.schema.json.
 // Do not edit by hand. Regenerate with:
 //
@@ -171,6 +172,12 @@ final class WeaknessPlanSceneConstraints {
           message: '至少需要 1 项，实际有 ${frozenSceneIds.length} 项。',
         );
       }
+      if (frozenSceneIds.length > 24) {
+        throw LingoProtocolException(
+          path: 'sceneIds',
+          message: '最多允许 24 项，实际有 ${frozenSceneIds.length} 项。',
+        );
+      }
       for (final item in frozenSceneIds) {
         checkSceneId(item, 'sceneIds');
       }
@@ -183,6 +190,12 @@ final class WeaknessPlanSceneConstraints {
         throw LingoProtocolException(
           path: 'beatIds',
           message: '至少需要 1 项，实际有 ${frozenBeatIds.length} 项。',
+        );
+      }
+      if (frozenBeatIds.length > 24) {
+        throw LingoProtocolException(
+          path: 'beatIds',
+          message: '最多允许 24 项，实际有 ${frozenBeatIds.length} 项。',
         );
       }
       for (final item in frozenBeatIds) {
@@ -217,6 +230,7 @@ final class WeaknessPlanSceneConstraints {
       path,
       (item, itemPath) => readStringItem(item, itemPath, check: checkSceneId),
       minItems: 1,
+      maxItems: 24,
     );
     final beatIds = readOptionalList(
       jsonMap,
@@ -224,6 +238,7 @@ final class WeaknessPlanSceneConstraints {
       path,
       (item, itemPath) => readStringItem(item, itemPath, check: checkIdToken),
       minItems: 1,
+      maxItems: 24,
     );
     final present = <Object?>[
       sceneIds,
@@ -233,10 +248,10 @@ final class WeaknessPlanSceneConstraints {
     return WeaknessPlanSceneConstraints._(sceneIds: sceneIds, beatIds: beatIds);
   }
 
-  /// 允许出现的场景 id，形态为 s_ 加至少四位数字。
+  /// 允许出现的场景 id，至少 1 个、最多 24 个，形态为 s_ 加至少四位数字。文档没有个数上限，这是工程护栏。
   final List<String>? sceneIds;
 
-  /// 允许出现的节拍 id。
+  /// 允许出现的节拍 id，至少 1 个、最多 24 个。文档没有个数上限，这是工程护栏。
   final List<String>? beatIds;
 
   Map<String, Object?> toJson() {
@@ -326,6 +341,12 @@ final class WeaknessPlan {
       );
     }
     final frozenTargets = List<WeaknessPlanTarget>.unmodifiable(targets);
+    if (frozenTargets.length > 12) {
+      throw LingoProtocolException(
+        path: 'targets',
+        message: '最多允许 12 项，实际有 ${frozenTargets.length} 项。',
+      );
+    }
     return WeaknessPlan._(
       schemaName: schemaName,
       schemaVersion: schemaVersion,
@@ -362,6 +383,7 @@ final class WeaknessPlan {
       'targets',
       path,
       (item, itemPath) => WeaknessPlanTarget.fromJson(item, path: itemPath),
+      maxItems: 12,
     );
     return WeaknessPlan._(
       schemaName: schemaName,
@@ -381,7 +403,7 @@ final class WeaknessPlan {
   /// turn_id。
   final LangPair pair;
 
-  /// 本场要编织的薄弱点。可以是空数组。schema 不强制学习桶非空，也不强制纯游戏桶为空。
+  /// 本场要编织的薄弱点，最多 12 条。可以是空数组。schema 不强制学习桶非空，也不强制纯游戏桶为空。文档没有条数上限，这是工程护栏。
   final List<WeaknessPlanTarget> targets;
 
   Map<String, Object?> toJson() {

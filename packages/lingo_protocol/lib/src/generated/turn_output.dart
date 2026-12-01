@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // Generated from packages/lingo_protocol/schema/*.schema.json.
 // Do not edit by hand. Regenerate with:
 //
@@ -22,9 +23,9 @@ final class TurnOutputLine {
   }) {
     checkIdToken(lineId, 'lineId');
     checkLanguageCode(lang, 'lang');
-    validateString(text, 'text', minLength: 1);
+    validateString(text, 'text', minLength: 1, maxLength: 480);
     if (translation != null) {
-      validateString(translation, 'translation', minLength: 1);
+      validateString(translation, 'translation', minLength: 1, maxLength: 480);
     }
     return TurnOutputLine._(
       lineId: lineId,
@@ -63,7 +64,13 @@ final class TurnOutputLine {
       path,
       check: checkLanguageCode,
     );
-    final text = readRequiredString(jsonMap, 'text', path, minLength: 1);
+    final text = readRequiredString(
+      jsonMap,
+      'text',
+      path,
+      minLength: 1,
+      maxLength: 480,
+    );
     final expression = readRequiredEnum(
       jsonMap,
       'expression',
@@ -75,6 +82,7 @@ final class TurnOutputLine {
       'translation',
       path,
       minLength: 1,
+      maxLength: 480,
     );
     return TurnOutputLine._(
       lineId: lineId,
@@ -91,7 +99,7 @@ final class TurnOutputLine {
   /// 这句 text 的语言。
   final String lang;
 
-  /// 玩家可见的台词。学习回合里这是目标语文本。
+  /// 玩家可见的台词。学习回合里这是目标语文本。文档没有字数上限，480 是工程护栏，按 Unicode 码点计。
   final String text;
 
   /// 本句的表情标签，同时给立绘使用。提案，待评审。技术方案示例在台词上写了 emotion=warm，在 image_requests 上写了
@@ -99,7 +107,8 @@ final class TurnOutputLine {
   /// emotion。warm 不是合法值。代码如何把枚举映射到立绘资源键，不在本 schema 里。
   final TurnOutputLineExpression expression;
 
-  /// 可选，不在 required 里。待定：译文由谁生成。省略表示本句不带译文。不另设译文语言字段。
+  /// 可选，不在 required 里。待定：译文由谁生成。省略表示本句不带译文。不另设译文语言字段。文档没有字数上限，480 是工程护栏，按 Unicode
+  /// 码点计。
   final String? translation;
 
   Map<String, Object?> toJson() {
@@ -141,7 +150,7 @@ final class TurnOutputChoice {
   }) {
     checkIdToken(id, 'id');
     checkLanguageCode(lang, 'lang');
-    validateString(text, 'text', minLength: 1);
+    validateString(text, 'text', minLength: 1, maxLength: 240);
     checkIdToken(intent, 'intent');
     return TurnOutputChoice._(id: id, lang: lang, text: text, intent: intent);
   }
@@ -167,7 +176,13 @@ final class TurnOutputChoice {
       path,
       check: checkLanguageCode,
     );
-    final text = readRequiredString(jsonMap, 'text', path, minLength: 1);
+    final text = readRequiredString(
+      jsonMap,
+      'text',
+      path,
+      minLength: 1,
+      maxLength: 240,
+    );
     final intent = readRequiredString(
       jsonMap,
       'intent',
@@ -184,7 +199,7 @@ final class TurnOutputChoice {
   /// 选项文本的语言。技术方案示例没有这个字段，方案页提案补上。v0 在选项对象里定为必填，因为选项和台词一样是玩家可见文本。
   final String lang;
 
-  /// 玩家可见的选项文本。
+  /// 玩家可见的选项文本。文档没有字数上限，240 是工程护栏，按 Unicode 码点计。
   final String text;
 
   /// 选项意图标签，例如 order_drink。不是封闭词表。
@@ -329,11 +344,17 @@ final class TurnOutputProposedEvent {
         ? null
         : List<String>.unmodifiable(evidenceLineIds);
     if (frozenEvidenceLineIds != null) {
+      if (frozenEvidenceLineIds.length > 8) {
+        throw LingoProtocolException(
+          path: 'evidenceLineIds',
+          message: '最多允许 8 项，实际有 ${frozenEvidenceLineIds.length} 项。',
+        );
+      }
       for (final item in frozenEvidenceLineIds) {
         checkIdToken(item, 'evidenceLineIds');
       }
     }
-    validateString(evidence, 'evidence', minLength: 1);
+    validateString(evidence, 'evidence', minLength: 1, maxLength: 800);
     return TurnOutputProposedEvent._(
       eventKey: eventKey,
       evidenceLineIds: frozenEvidenceLineIds,
@@ -364,12 +385,14 @@ final class TurnOutputProposedEvent {
       'evidence_line_ids',
       path,
       (item, itemPath) => readStringItem(item, itemPath, check: checkIdToken),
+      maxItems: 8,
     );
     final evidence = readRequiredString(
       jsonMap,
       'evidence',
       path,
       minLength: 1,
+      maxLength: 800,
     );
     return TurnOutputProposedEvent._(
       eventKey: eventKey,
@@ -382,10 +405,10 @@ final class TurnOutputProposedEvent {
   /// EventId。是否落在本场允许结算的事件键里，由代码做后续语义校验，不在本 schema 里列白名单。
   final String eventKey;
 
-  /// 可选。支撑这条提议的台词 id。方案页提案。schema 不要求这些 id 一定出现在 lines 里。
+  /// 可选。支撑这条提议的台词 id，最多 8 个。方案页提案。schema 不要求这些 id 一定出现在 lines 里。文档没有个数上限，这是工程护栏。
   final List<String>? evidenceLineIds;
 
-  /// 提议这条事件的依据。不是玩家可见文本。
+  /// 提议这条事件的依据。不是玩家可见文本。文档没有字数上限，800 是工程护栏，按 Unicode 码点计。
   final String evidence;
 
   Map<String, Object?> toJson() {
@@ -548,8 +571,14 @@ final class TurnOutputMemoryNote {
     required List<String> entities,
     double? confidence,
   }) {
-    validateString(text, 'text', minLength: 1);
+    validateString(text, 'text', minLength: 1, maxLength: 800);
     final frozenEntities = List<String>.unmodifiable(entities);
+    if (frozenEntities.length > 12) {
+      throw LingoProtocolException(
+        path: 'entities',
+        message: '最多允许 12 项，实际有 ${frozenEntities.length} 项。',
+      );
+    }
     for (final item in frozenEntities) {
       checkIdToken(item, 'entities');
     }
@@ -584,12 +613,19 @@ final class TurnOutputMemoryNote {
       path,
       TurnOutputMemoryNoteKind.byWire,
     );
-    final text = readRequiredString(jsonMap, 'text', path, minLength: 1);
+    final text = readRequiredString(
+      jsonMap,
+      'text',
+      path,
+      minLength: 1,
+      maxLength: 800,
+    );
     final entities = readRequiredList(
       jsonMap,
       'entities',
       path,
       (item, itemPath) => readStringItem(item, itemPath, check: checkIdToken),
+      maxItems: 12,
     );
     final confidence = readOptionalNumber(
       jsonMap,
@@ -608,10 +644,10 @@ final class TurnOutputMemoryNote {
   /// 笔记种类。技术方案示例只给了 fact。方案页提案把种类收成这五项，v0 采纳该枚举。
   final TurnOutputMemoryNoteKind kind;
 
-  /// 笔记正文。不是玩家可见台词。
+  /// 笔记正文。不是玩家可见台词。文档没有字数上限，800 是工程护栏，按 Unicode 码点计。
   final String text;
 
-  /// 涉及的实体 id。可以是空数组。
+  /// 涉及的实体 id，最多 12 个。可以是空数组。文档没有个数上限，这是工程护栏。
   final List<String> entities;
 
   /// 可选。模型对这条笔记的置信度。方案页提案。阈值未定，schema 不解释这个数。
@@ -743,22 +779,56 @@ final class TurnOutput {
         message: '至少需要 1 项，实际有 ${frozenLines.length} 项。',
       );
     }
+    if (frozenLines.length > 8) {
+      throw LingoProtocolException(
+        path: 'lines',
+        message: '最多允许 8 项，实际有 ${frozenLines.length} 项。',
+      );
+    }
     final frozenChoices = choices == null
         ? null
         : List<TurnOutputChoice>.unmodifiable(choices);
-    if (frozenChoices != null) {}
+    if (frozenChoices != null) {
+      if (frozenChoices.length > 6) {
+        throw LingoProtocolException(
+          path: 'choices',
+          message: '最多允许 6 项，实际有 ${frozenChoices.length} 项。',
+        );
+      }
+    }
     final frozenProposedEvents = proposedEvents == null
         ? null
         : List<TurnOutputProposedEvent>.unmodifiable(proposedEvents);
-    if (frozenProposedEvents != null) {}
+    if (frozenProposedEvents != null) {
+      if (frozenProposedEvents.length > 8) {
+        throw LingoProtocolException(
+          path: 'proposedEvents',
+          message: '最多允许 8 项，实际有 ${frozenProposedEvents.length} 项。',
+        );
+      }
+    }
     final frozenImageRequests = imageRequests == null
         ? null
         : List<TurnOutputImageRequest>.unmodifiable(imageRequests);
-    if (frozenImageRequests != null) {}
+    if (frozenImageRequests != null) {
+      if (frozenImageRequests.length > 6) {
+        throw LingoProtocolException(
+          path: 'imageRequests',
+          message: '最多允许 6 项，实际有 ${frozenImageRequests.length} 项。',
+        );
+      }
+    }
     final frozenMemoryNotes = memoryNotes == null
         ? null
         : List<TurnOutputMemoryNote>.unmodifiable(memoryNotes);
-    if (frozenMemoryNotes != null) {}
+    if (frozenMemoryNotes != null) {
+      if (frozenMemoryNotes.length > 8) {
+        throw LingoProtocolException(
+          path: 'memoryNotes',
+          message: '最多允许 8 项，实际有 ${frozenMemoryNotes.length} 项。',
+        );
+      }
+    }
     return TurnOutput._(
       schemaName: schemaName,
       schemaVersion: schemaVersion,
@@ -835,12 +905,14 @@ final class TurnOutput {
       path,
       (item, itemPath) => TurnOutputLine.fromJson(item, path: itemPath),
       minItems: 1,
+      maxItems: 8,
     );
     final choices = readOptionalList(
       jsonMap,
       'choices',
       path,
       (item, itemPath) => TurnOutputChoice.fromJson(item, path: itemPath),
+      maxItems: 6,
     );
     final inputModeHint = readOptionalEnum(
       jsonMap,
@@ -860,18 +932,21 @@ final class TurnOutput {
       path,
       (item, itemPath) =>
           TurnOutputProposedEvent.fromJson(item, path: itemPath),
+      maxItems: 8,
     );
     final imageRequests = readOptionalList(
       jsonMap,
       'image_requests',
       path,
       (item, itemPath) => TurnOutputImageRequest.fromJson(item, path: itemPath),
+      maxItems: 6,
     );
     final memoryNotes = readOptionalList(
       jsonMap,
       'memory_notes',
       path,
       (item, itemPath) => TurnOutputMemoryNote.fromJson(item, path: itemPath),
+      maxItems: 8,
     );
     final meta = readRequiredModel(
       jsonMap,
@@ -913,10 +988,11 @@ final class TurnOutput {
   /// 说话角色 id，对应 NPC 的 npc_id，例如 npc_mika。
   final String speaker;
 
-  /// 角色台词。至少一句。每句的 lang 是该句文本的语言，学习回合里应等于 pair.tgt；纯游戏时 src 与 tgt 相同。
+  /// 角色台词。至少一句，最多 8 句。文档没有句数上限，这是工程护栏。每句的 lang 是该句文本的语言，学习回合里应等于 pair.tgt；纯游戏时
+  /// src 与 tgt 相同。
   final List<TurnOutputLine> lines;
 
-  /// 可选的玩家选项。自由输入的回合可以不给这个字段。选项是否必须出现，文档没有规定，所以 v0 不强制非空。
+  /// 可选的玩家选项，最多 6 项。自由输入的回合可以不给这个字段。选项是否必须出现，文档没有规定，所以 v0 不强制非空。文档没有项数上限，这是工程护栏。
   final List<TurnOutputChoice>? choices;
 
   /// 可选的输入方式提示，对应已定的三种输入：voice 语音、typing 打字、word_choice
@@ -925,13 +1001,14 @@ final class TurnOutput {
 
   final TurnOutputSceneState sceneState;
 
-  /// 模型提议的故事事件。可以没有。不在本场允许列表里的事件由代码降级，不在本 schema 里拒绝。
+  /// 模型提议的故事事件，最多 8 条。可以没有。不在本场允许列表里的事件由代码降级，不在本 schema 里拒绝。文档没有条数上限，这是工程护栏。
   final List<TurnOutputProposedEvent>? proposedEvents;
 
-  /// 异步出图或换立绘的槽位请求。模型不在这里写图像提示词。表情取值不在本数组里重复，见 lines[].expression。
+  /// 异步出图或换立绘的槽位请求，最多 6 条。模型不在这里写图像提示词。表情取值不在本数组里重复，见
+  /// lines[].expression。文档没有条数上限，这是工程护栏。
   final List<TurnOutputImageRequest>? imageRequests;
 
-  /// 模型提议的记忆笔记。写入事实表前要由代码校验。可以没有。
+  /// 模型提议的记忆笔记，最多 8 条。写入事实表前要由代码校验。可以没有。文档没有条数上限，这是工程护栏。
   final List<TurnOutputMemoryNote>? memoryNotes;
 
   final TurnOutputMeta meta;

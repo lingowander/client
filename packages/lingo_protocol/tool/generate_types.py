@@ -122,7 +122,8 @@ RESERVED = {
     "yield",
 }
 
-HEADER = """// Generated from packages/lingo_protocol/schema/*.schema.json.
+HEADER = """// SPDX-License-Identifier: GPL-3.0-only
+// Generated from packages/lingo_protocol/schema/*.schema.json.
 // Do not edit by hand. Regenerate with:
 //
 //   python3 packages/lingo_protocol/tool/generate_types.py
@@ -1214,6 +1215,7 @@ def render() -> dict[str, str]:
     files["lib/src/generated/payload.dart"] = payload.text()
 
     barrel = Writer()
+    barrel.line("// SPDX-License-Identifier: GPL-3.0-only")
     barrel.line("/// Immutable Dart types for the lingo_protocol v0 turn contracts.")
     barrel.line("///")
     barrel.line("/// The files under `src/generated` come from `schema/*.schema.json`.")
