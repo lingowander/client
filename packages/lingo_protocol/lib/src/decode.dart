@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:convert';
 
 /// Rejection used by every lingo_protocol constructor and `fromJson`.
@@ -307,6 +309,7 @@ int readRequiredInteger(
   Map<String, Object?> json,
   String key,
   String path, {
+  void Function(int value, String path)? check,
   int? minimum,
   int? maximum,
 }) {
@@ -318,7 +321,16 @@ int readRequiredInteger(
   if (value == null) {
     _rejectNull(path, key);
   }
-  return validateInteger(value, pointer, minimum: minimum, maximum: maximum);
+  final integer = validateInteger(
+    value,
+    pointer,
+    minimum: minimum,
+    maximum: maximum,
+  );
+  if (check != null) {
+    check(integer, pointer);
+  }
+  return integer;
 }
 
 double readRequiredNumber(
