@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Pins for tool/gen_placeholders.py. Same versions, same bytes.
+numpy==1.26.4
+pillow==10.2.0

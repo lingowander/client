@@ -4,9 +4,11 @@
 """Generate the placeholder images in assets/placeholder/.
 
 No third-party pictures and no fonts. Names stay in the filenames.
-From the repository root:
+Texture is coarse blocks so the files stay small. From the repository root,
+with the pins in tool/requirements.txt:
 
     python3 tool/gen_placeholders.py
+    python3 tool/verify_placeholders.py
 
 Random seed: 20261118
 """
@@ -23,7 +25,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 SEED = 20261118
+GENERATED_ON = "2026-12-01"
 WEBP_QUALITY = 85
+WEBP_METHOD = 6
+PNG_COMPRESS_LEVEL = 9
+LICENSE_TEXT = "待定，等 D-17"
+SOURCE_TEXT = "由 tool/gen_placeholders.py 程序生成，无 AI、无第三方素材"
 EXPRESSIONS = ("neutral", "smile", "happy", "surprised", "sad", "troubled")
 CHARACTERS = ("mika", "protagonist")
 PLACES = ("cafe", "street", "home")
@@ -65,6 +72,15 @@ def lcg_noise(height: int, width: int, seed: int, amplitude: int) -> np.ndarray:
         mixed ^= mixed >> np.uint64(16)
         planes.append((mixed % np.uint64(span)).astype(np.int16) - np.int16(amplitude))
     return np.stack(planes, axis=-1)
+
+
+def block_noise(height: int, width: int, seed: int, amplitude: int, cell: int) -> np.ndarray:
+    """Coarse blocks, not per-pixel grain. Flat regions stay compressible."""
+    cells_y = max(1, math.ceil(height / cell))
+    cells_x = max(1, math.ceil(width / cell))
+    small = lcg_noise(cells_y, cells_x, seed, amplitude)
+    tiled = np.repeat(np.repeat(small, cell, axis=0), cell, axis=1)
+    return tiled[:height, :width]
 
 
 def _gradient(height: int, width: int, top: tuple[int, int, int], bottom: tuple[int, int, int], drift: tuple[int, int, int]) -> np.ndarray:
@@ -119,7 +135,7 @@ def render_background(width: int, height: int, place: str, seed: int) -> Image.I
     image = Image.fromarray(np.clip(_gradient(height, width, top, bottom, drift), 0, 255).astype(np.uint8), "RGB")
     _draw_place(ImageDraw.Draw(image), width, height, place)
     noisy = np.asarray(image).astype(np.int16)
-    noisy += lcg_noise(height, width, mix_seed(seed, "bg", place, width, height), 34)
+    noisy += block_noise(height, width, mix_seed(seed, "bg", place, width, height), 18, 48)
     return Image.fromarray(np.clip(noisy, 0, 255).astype(np.uint8), "RGB")
 
 
@@ -239,16 +255,17 @@ def render_sprite(width: int, height: int, character: str, expression: str, feat
     shapes[expression]()
 
     hard = np.asarray(mask)
-    color = np.clip(
-        np.asarray(rgb).astype(np.int16) + lcg_noise(height, width, mix_seed(seed, "sp", character, expression, width, height), 26),
-        0,
-        255,
-    ).astype(np.uint8)
-    soft = np.asarray(mask.filter(ImageFilter.BoxBlur(feather)))
-    blurred = np.asarray(Image.fromarray(np.asarray(rgb), "RGB").filter(ImageFilter.BoxBlur(feather)))
+    grain = block_noise(height, width, mix_seed(seed, "sp", character, expression, width, height), 10, 32)
+    color = np.clip(np.asarray(rgb).astype(np.int16) + grain, 0, 255).astype(np.uint8)
+    soft = np.asarray(mask.filter(ImageFilter.BoxBlur(feather)), dtype=np.int16)
+    # Fewer alpha steps keep the feather, and give PNG long runs to compress.
+    stepped = (np.clip(np.rint(soft / 16.0) * 16, 0, 255)).astype(np.uint8)
+    stepped[soft <= 0] = 0
+    stepped[soft >= 248] = 255
+    blurred = np.asarray(Image.fromarray(np.asarray(rgb), "RGB").filter(ImageFilter.BoxBlur(max(1, feather // 4))))
     out = np.zeros((height, width, 4), np.uint8)
     out[..., :3] = np.where((hard > 0)[..., None], color, blurred)
-    out[..., 3] = soft
+    out[..., 3] = stepped
     out[out[..., 3] == 0, :3] = 0
     return Image.fromarray(out, "RGBA")
 
@@ -257,14 +274,36 @@ def _check(path: Path, info: dict[str, object]) -> None:
     if float(info["std"]) < 12:
         raise SystemExit(f"{path} is too flat")
     size = int(info["bytes"])
-    if path.suffix == ".webp":
-        minimum = 120_000 if info["width"] == 1920 else 50_000
-    else:
-        minimum = 150_000 if info["width"] == 720 else 70_000
+    if size < 2_048:
+        raise SystemExit(f"{path} compressed to {size} bytes")
+    if path.suffix == ".png":
         if info.get("alphaMin") != 0 or info.get("alphaMax") != 255 or int(info.get("featherPixels", 0)) < 1000:
             raise SystemExit(f"{path} feather or alpha is wrong")
-    if size < minimum:
-        raise SystemExit(f"{path} compressed to {size} bytes")
+
+
+def _write_provenance(out: Path, files: list[dict[str, object]], seed: int) -> None:
+    lines = [
+        "# 占位素材来源登记",
+        "",
+        "本表覆盖本目录里的每一个图像文件。唯一来源是 `tool/gen_placeholders.py`。生成时不访问网络，不读取外部图片、字体或图标，画面中不绘制文字。",
+        "",
+        "生成日期是脚本里的固定参数。许可在决定之前保持下面这一句，不另选协议。",
+        "",
+        "| 文件路径 | 来源 | 种子或参数 | 生成日期 | sha256 | 许可 |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for info in files:
+        width = info["width"]
+        height = info["height"]
+        kind = "webp_quality=85; webp_method=6; lossless=false" if str(info["file"]).endswith(".webp") else "png_compress_level=9; optimize=true"
+        params = (
+            f"seed={seed}; size={width}x{height}; {kind}; "
+            f"pillow={Image.__version__}; numpy={np.__version__}"
+        )
+        lines.append(
+            f"| {info['file']} | {SOURCE_TEXT} | {params} | {GENERATED_ON} | {info['sha256']} | {LICENSE_TEXT} |"
+        )
+    (out / "PROVENANCE.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def generate(out: Path, seed: int) -> None:
@@ -275,23 +314,26 @@ def generate(out: Path, seed: int) -> None:
     for place in PLACES:
         for label, width, height in (("1920x1080", 1920, 1080), ("1280x720", 1280, 720)):
             path = out / f"bg_{place}_{label}.webp"
-            render_background(width, height, place, seed).save(path, format="WEBP", quality=WEBP_QUALITY, method=4, lossless=False)
+            render_background(width, height, place, seed).save(
+                path, format="WEBP", quality=WEBP_QUALITY, method=WEBP_METHOD, lossless=False
+            )
             written.append(path)
     for character in CHARACTERS:
         for expression in EXPRESSIONS:
             for folder, width, height, feather in (("", 720, 1040, 16), ("low", 480, 694, 11)):
                 path = (out / folder if folder else out) / f"{character}_{expression}.png"
-                render_sprite(width, height, character, expression, feather, seed).save(path, format="PNG", compress_level=9)
+                render_sprite(width, height, character, expression, feather, seed).save(
+                    path, format="PNG", optimize=True, compress_level=PNG_COMPRESS_LEVEL
+                )
                 written.append(path)
 
-    root = Path(__file__).resolve().parents[1]
     files = []
     for path in written:
         image = Image.open(path)
         image.load()
         arr = np.asarray(image)
         info: dict[str, object] = {
-            "file": str(path.relative_to(root)).replace("\\", "/"),
+            "file": f"assets/placeholder/{path.relative_to(out).as_posix()}",
             "bytes": path.stat().st_size,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "width": image.width,
@@ -315,14 +357,18 @@ def generate(out: Path, seed: int) -> None:
         "webpQuality": WEBP_QUALITY,
         "fontsUsed": False,
         "thirdPartyImagesUsed": False,
-        "license": "pending (D-17)",
+        "license": LICENSE_TEXT,
         "scriptLicense": "GPL-3.0-only",
         "pillow": PIL.__version__,
         "numpy": np.__version__,
+        "generatedOn": GENERATED_ON,
+        "source": SOURCE_TEXT,
         "files": files,
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {len(written)} images, seed {seed}")
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_provenance(out, files, seed)
+    total = sum(int(item["bytes"]) for item in files)
+    print(f"wrote {len(written)} images, seed {seed}, {total} bytes")
 
 
 def main() -> None:
