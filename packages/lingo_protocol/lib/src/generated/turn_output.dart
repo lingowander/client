@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // Generated from packages/lingo_protocol/schema/*.schema.json.
 // Do not edit by hand. Regenerate with:
 //
@@ -746,19 +747,15 @@ final class TurnOutput {
     final frozenChoices = choices == null
         ? null
         : List<TurnOutputChoice>.unmodifiable(choices);
-    if (frozenChoices != null) {}
     final frozenProposedEvents = proposedEvents == null
         ? null
         : List<TurnOutputProposedEvent>.unmodifiable(proposedEvents);
-    if (frozenProposedEvents != null) {}
     final frozenImageRequests = imageRequests == null
         ? null
         : List<TurnOutputImageRequest>.unmodifiable(imageRequests);
-    if (frozenImageRequests != null) {}
     final frozenMemoryNotes = memoryNotes == null
         ? null
         : List<TurnOutputMemoryNote>.unmodifiable(memoryNotes);
-    if (frozenMemoryNotes != null) {}
     return TurnOutput._(
       schemaName: schemaName,
       schemaVersion: schemaVersion,
