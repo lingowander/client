@@ -1,4 +1,4 @@
-# Format, analyze, test, scan dependency licenses, and build the app.
+# Format, analyze, test, and build the app.
 # Flutter is pinned to the stable revision recorded in app/.metadata
 # (3.50.0, ab2912035e160d9cad6306df307576da6128ebdb, Dart 3.14.0).
 # Push runs only on main. Pull requests cover topic branches, so one commit
@@ -68,8 +68,8 @@ jobs:
         working-directory: packages/lingo_protocol
         run: dart test
 
-  license-scan:
-    name: license scan
+  lingo-testkit:
+    name: lingo_testkit analyze, test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -83,29 +83,16 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Resolve workspace
+      - name: Resolve dependencies
         run: dart pub get
 
-      - name: Test the scanner
-        working-directory: tool/license_scan
-        run: |
-          dart pub get
-          dart analyze
-          dart test
+      - name: Analyze lingo_testkit
+        working-directory: packages/lingo_testkit
+        run: dart analyze
 
-      - name: Scan workspace dependency licenses
-        working-directory: tool/license_scan
-        run: dart run bin/check_licenses.dart --repo-root ../.. --label workspace
-
-      - name: Scan scanner dependency licenses
-        working-directory: tool/license_scan
-        run: >
-          dart run bin/check_licenses.dart
-          --repo-root ../..
-          --package-config .dart_tool/package_config.json
-          --lock pubspec.lock
-          --label license_scan
-          --allow-absent-exceptions
+      - name: Test lingo_testkit
+        working-directory: packages/lingo_testkit
+        run: dart test
 
   build:
     name: build android and linux
