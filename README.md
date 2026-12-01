@@ -2,11 +2,11 @@
 
 语遇是一款人工智能情景对话语言学习游戏，形式接近视觉小说，界面与文案以中文为先。玩家可以不登录、在本机游玩，也可以使用自己的模型密钥，或在登录后走官方模型与云同步。叙事规则放在纯 Dart 内核里，三种路径共用同一套故事引擎。
 
-本仓库目前只是工程骨架：有可以编译的 Flutter 应用、叙事与契约两个占位包、评测用例模板、属性测试骨架，以及格式检查、静态分析和测试的持续集成。没有剧情、输入、存档或网络功能。
+本仓库目前是工程骨架加上一个命令行文字回合：有可以编译的 Flutter 应用、纯 Dart 的 `lingo_core` 回合循环、`lingo_protocol` 的 JSON Schema 与生成类型、评测用例模板、属性测试骨架，以及格式检查、静态分析和测试的持续集成。界面、存档和真实模型接入还没有做。
 
 ## English summary
 
-Lingowander (语遇) is a Chinese-first, visual-novel style language-learning game built around AI scenario dialogue. This repository is the GPL-3.0 client. The Flutter app lives in `app/`. Narrative code will live in the pure-Dart package `packages/lingo_core`. API and model-output contracts will live in `packages/lingo_protocol`. A separate private server repository (Go) will host the official model gateway, metering, sync, and accounts. This tree is a skeleton: a placeholder home screen, stub libraries, eval-case templates, a property-test package, and CI. No game features yet. `lingo_core` and `lingo_protocol` still export only their package names.
+Lingowander (语遇) is a Chinese-first, visual-novel style language-learning game built around AI scenario dialogue. This repository is the GPL-3.0 client. The Flutter app lives in `app/`. The pure-Dart package `packages/lingo_core` runs a text turn loop. API and model-output contracts live in `packages/lingo_protocol`. A separate private server repository (Go) will host the official model gateway, metering, sync, and accounts. The app UI is still a placeholder. The cafe-opening CLI defaults to an offline mock and does not call a model vendor.
 
 ## 仓库布局
 
@@ -25,10 +25,10 @@ Flutter 应用在 `app/`，不在仓库根目录。根目录的 `pubspec.yaml` �
 │           ├── save_sync/        本地存档与云同步
 │           └── byok/             自带密钥
 ├── packages/
-│   ├── lingo_core/               叙事内核，纯 Dart，无 Flutter 依赖（仍是占位）
-│   ├── lingo_protocol/           API / LLM 契约，纯 Dart 占位
+│   ├── lingo_core/               叙事内核，纯 Dart，无 Flutter 依赖
+│   ├── lingo_protocol/           API / LLM 契约与 JSON Schema
 │   └── lingo_testkit/            属性测试骨架与参考实现，不是产品逻辑
-├── prompts/                      提示词（空）
+├── prompts/                      提示词与 manifest
 ├── evals/                        评测用例 v0 与确定性断言约定
 ├── docs/                         文档（空）
 ├── assets/                       素材（空，许可与代码分开）
@@ -62,6 +62,35 @@ cd packages/lingo_testkit && dart analyze && dart test
 ```
 
 上面的 `cd` 从仓库根目录算起。应用使用 `flutter_lints`，纯 Dart 包使用 `lints`。评测用例的 schema 校验在 `.github/workflows/evals.yml`，不在上面这条主检查里。持续集成还会构建 Android debug APK 和 Linux 桌面调试包。
+
+## 命令行回合（咖馆开局）
+
+`packages/lingo_core` 可以在不启动 Flutter 的情况下走完一场文字版「咖馆开局」。默认使用离线 mock，不访问网络，仓库里也没有密钥。模型输出按 `packages/lingo_protocol/schema` 的 JSON Schema 校验。
+
+```bash
+dart pub get
+dart run lingo_core:lingo play --log logs/cafe-opening.jsonl
+```
+
+示例输入（也可以输入选项序号）：
+
+```text
+An iced latte, please.
+No sugar, please.
+Thanks.
+```
+
+重放同一份日志（不调用模型）：
+
+```bash
+dart run lingo_core:lingo replay logs/cafe-opening.jsonl
+```
+
+用 mock 按日志里的输入再跑一遍，并核对是否一致：
+
+```bash
+dart run lingo_core:lingo rerun logs/cafe-opening.jsonl --log logs/cafe-opening-rerun.jsonl
+```
 
 ## 配套服务端
 

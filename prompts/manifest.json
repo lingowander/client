@@ -1,0 +1,19 @@
+{
+  "manifest_version": 1,
+  "prompts": [
+    {
+      "prompt_id": "turn",
+      "prompt_version": "0.1.0",
+      "task_type": "turn",
+      "path": "turn/cafe_opening_v0.1.0.md",
+      "description": "咖馆开局对白回合。中文母语学习者学英语，NPC 是星猫咖馆的 Mika。"
+    },
+    {
+      "prompt_id": "turn_analysis",
+      "prompt_version": "0.1.0",
+      "task_type": "turn_analysis",
+      "path": "turn_analysis/cafe_opening_v0.1.0.md",
+      "description": "咖馆开局的回合后分析。载荷不带 meta，提示词编号只记在会话日志里。"
+    }
+  ]
+}

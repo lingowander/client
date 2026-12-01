@@ -33,3 +33,6 @@ app.*.map.json
 *.class
 *.log
 *.pyc
+
+# Local session logs from the text turn loop
+/logs/
