@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -150,16 +152,23 @@ class MockMic {
   final _clock = Stopwatch();
   var recording = false;
 
+  /// Identifies the in-flight press. [up] bumps it so a [down] that finishes
+  /// after the finger is already up cannot start recording.
+  var _session = 0;
+
   Future<void> down() async {
+    final session = ++_session;
     _clock
       ..reset()
       ..start();
     await Future<void>.delayed(startLatency);
+    if (session != _session) return;
     recording = true;
   }
 
   /// PCM covering the time from [down] returning until [up].
   Uint8List up() {
+    _session++;
     recording = false;
     final held = _clock.elapsed - startLatency;
     final duration = held.isNegative ? Duration.zero : held;

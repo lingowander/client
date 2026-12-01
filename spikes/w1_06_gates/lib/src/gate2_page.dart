@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'package:material_ui/material_ui.dart';
 
 import 'baselines.dart';
@@ -27,7 +29,9 @@ class _Gate2PageState extends State<Gate2Page> {
     if (_holding) return;
     _holding = true;
     await _mic.down();
-    if (!mounted) return;
+    // Release during the start delay already wrote the criterion line.
+    // A late completion must not paint 「录音中」 over it.
+    if (!mounted || !_holding) return;
     setState(() {
       _recordStartMs = _mic.startLatencyMs;
       _status = '录音中';
