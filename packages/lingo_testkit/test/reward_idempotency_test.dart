@@ -47,10 +47,10 @@ void main() {
         cooldown: const Duration(milliseconds: 50),
       );
       expect(ledger, isA<InMemoryRewardLedger>());
-      const event = RewardEvent(
+      final event = RewardEvent(
         rewardKey: 'placeholder.reward.a',
         dialogueId: 'placeholder.dialogue.1',
-        pair: LanguagePair(source: 'x-a', target: 'x-b'),
+        pair: LangPair(src: 'xa', tgt: 'xb'),
         timestampMs: 10,
       );
       expect(ledger.trySettle(event), SettleResult.settled);
@@ -61,16 +61,16 @@ void main() {
       final ledger = createRewardLedgerUnderTest(
         cooldown: const Duration(milliseconds: 100),
       );
-      const first = RewardEvent(
+      final first = RewardEvent(
         rewardKey: 'placeholder.reward.a',
         dialogueId: 'placeholder.dialogue.1',
-        pair: LanguagePair(source: 'x-a', target: 'x-b'),
+        pair: LangPair(src: 'xa', tgt: 'xb'),
         timestampMs: 0,
       );
-      const second = RewardEvent(
+      final second = RewardEvent(
         rewardKey: 'placeholder.reward.b',
         dialogueId: 'placeholder.dialogue.2',
-        pair: LanguagePair(source: 'x-b', target: 'x-c'),
+        pair: LangPair(src: 'xb', tgt: 'xc'),
         timestampMs: 1,
       );
       expect(ledger.trySettle(first), SettleResult.settled);
@@ -172,9 +172,9 @@ void probeLanguageReplay(RewardLedger ledger, SettlementRecord record) {
   final switched = RewardEvent(
     rewardKey: record.rewardKey,
     dialogueId: record.dialogueId,
-    pair: LanguagePair(
-      source: record.pair.source,
-      target: record.pair.target == 'x-a' ? 'x-b' : 'x-a',
+    pair: LangPair(
+      src: record.pair.src,
+      tgt: record.pair.tgt == 'xa' ? 'xb' : 'xa',
     ),
     timestampMs: record.settledAtMs + ledger.cooldown.inMilliseconds + 1,
   );
