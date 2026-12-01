@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import '../provider/model_provider.dart';
 import '../task_type.dart';
 

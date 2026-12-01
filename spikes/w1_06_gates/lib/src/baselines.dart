@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 /// Temporary baselines. The report says these still wait on lucas.
 abstract final class Baselines {
   static const recordStartMs = 200.0;

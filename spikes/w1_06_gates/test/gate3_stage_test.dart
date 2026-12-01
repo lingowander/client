@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 

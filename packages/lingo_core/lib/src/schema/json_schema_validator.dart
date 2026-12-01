@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:convert';
 
 /// A draft 2020-12 subset used to check model output against the schema
