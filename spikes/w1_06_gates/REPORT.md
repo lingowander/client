@@ -11,7 +11,7 @@ cd spikes/w1_06_gates
 flutter test
 ```
 
-2026-12-01 在本环境一次跑完：**11 项测试全部通过**。`flutter analyze` 无问题。这个包不在根目录 pub workspace 里，根目录 `dart pub get` 与 `dart format` 不因它失败。根 CI 目前不执行上述 `flutter test`。
+2026-12-01 在本环境一次跑完：**11 项测试全部通过**。`flutter analyze` 无问题。这个包不在根目录 pub workspace 里，根目录 `dart pub get` 与 `dart format` 不因它失败。根 CI 的 `w1-06-gates` 作业会执行这里的 `flutter analyze` 与 `flutter test`。
 
 占位图是仓库脚本生成的渐变加噪点纹理，不是纯色，也没有第三方图片或字体。帧率测试若要做，必须用这套图，不能换成纯色。
 
