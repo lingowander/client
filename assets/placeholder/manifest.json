@@ -5,352 +5,354 @@
   "webpQuality": 85,
   "fontsUsed": false,
   "thirdPartyImagesUsed": false,
-  "license": "pending (D-17)",
+  "license": "待定，等 D-17",
   "scriptLicense": "GPL-3.0-only",
   "pillow": "10.2.0",
   "numpy": "1.26.4",
+  "generatedOn": "2026-12-01",
+  "source": "由 tool/gen_placeholders.py 程序生成，无 AI、无第三方素材",
   "files": [
     {
       "file": "assets/placeholder/bg_cafe_1920x1080.webp",
-      "bytes": 876348,
-      "sha256": "61d478c1b8e65d0df7fa8d7414c1440cb2d5a447e960de203090fa70701249de",
+      "bytes": 23078,
+      "sha256": "7fdc3a9808e2951ea024641e6e64f39c03dc71d1c4e1314b3f53fb3c5521f10b",
       "width": 1920,
       "height": 1080,
       "mode": "RGB",
-      "std": 46.2
+      "std": 45.43
     },
     {
       "file": "assets/placeholder/bg_cafe_1280x720.webp",
-      "bytes": 390736,
-      "sha256": "cdc97775236f4dc2b15e4adc909d1c9d23575377895fe5b70211c8bf77d92587",
+      "bytes": 11812,
+      "sha256": "a377e2e8aa73fe5ab392fa3eec0d00e52b9dd6ecb08ddd64999942ee7c310573",
       "width": 1280,
       "height": 720,
       "mode": "RGB",
-      "std": 46.23
+      "std": 45.61
     },
     {
       "file": "assets/placeholder/bg_street_1920x1080.webp",
-      "bytes": 874430,
-      "sha256": "4c582937229043a53849094aff1f33b38a9788f546dd9979d7e5923bbc090801",
+      "bytes": 20264,
+      "sha256": "b60011c7125cad4c2aeddda7dcf1428420b34ff812100495e86e30ee51d22aaa",
       "width": 1920,
       "height": 1080,
       "mode": "RGB",
-      "std": 31.65
+      "std": 30.46
     },
     {
       "file": "assets/placeholder/bg_street_1280x720.webp",
-      "bytes": 388524,
-      "sha256": "432554dec93c6d789d332b4c420bc13729ff4bf6132e3a6c3a09fdcd793b840c",
+      "bytes": 9856,
+      "sha256": "ca968d8bb18f53fcb3baaaf6e0c4b44ba33a14040d5482b7e4bf7ac311986512",
       "width": 1280,
       "height": 720,
       "mode": "RGB",
-      "std": 31.61
+      "std": 30.73
     },
     {
       "file": "assets/placeholder/bg_home_1920x1080.webp",
-      "bytes": 872870,
-      "sha256": "825e9c6c6a51dba3713cdbcafd69ef1f671b1bb7ffa2a79f1f30cf287d2baf2b",
+      "bytes": 22234,
+      "sha256": "c1ac72fe3c34b70c65505ec70849451c3f9eb3cde5390fe16ab17e860593a121",
       "width": 1920,
       "height": 1080,
       "mode": "RGB",
-      "std": 34.31
+      "std": 33.55
     },
     {
       "file": "assets/placeholder/bg_home_1280x720.webp",
-      "bytes": 391246,
-      "sha256": "dce5095fdeb719898e1cfc57bfc8d8a6ab4d579fd12808b57deeb7c28f70e16a",
+      "bytes": 11018,
+      "sha256": "f07aa46680904cd87dc29ac6fd9c1ce0ffbc4e3bf450aec4a898feda725fe0c9",
       "width": 1280,
       "height": 720,
       "mode": "RGB",
-      "std": 34.36
+      "std": 32.81
     },
     {
       "file": "assets/placeholder/mika_neutral.png",
-      "bytes": 1139008,
-      "sha256": "a1d2499495346b8a7b9428b1d0b35a55e05a7e7265a059e05be59f8594245d2c",
+      "bytes": 36828,
+      "sha256": "74c6455a3ccce641b41d7e2070025a87d334ee7aa7ee965a7c523f6d458e1dd4",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 64.27,
+      "std": 63.98,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 102056
+      "featherPixels": 89604
     },
     {
       "file": "assets/placeholder/low/mika_neutral.png",
-      "bytes": 512273,
-      "sha256": "3f9d25a65c7b58d30bcfbd1bba765a465880f22fe2d2506e238cae0f1fa88c0a",
+      "bytes": 18372,
+      "sha256": "c1e79add8a45b56c17bb3bc3f4d0e9c3cd5096bba144a6a3e56f099316f2788d",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 64.21,
+      "std": 64.14,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 46666
+      "featherPixels": 41351
     },
     {
       "file": "assets/placeholder/mika_smile.png",
-      "bytes": 1132773,
-      "sha256": "e15df04e75d13d016b8cd3f39cd22e614966b5b1afb2f86a420643c7964a66b1",
+      "bytes": 36598,
+      "sha256": "9fc59cceda3c926b311e2ea01891893347db8ecbfccb559bcb1194bcf1775484",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 65.76,
+      "std": 65.75,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 102056
+      "featherPixels": 89604
     },
     {
       "file": "assets/placeholder/low/mika_smile.png",
-      "bytes": 509719,
-      "sha256": "3d6d81616a390c674dffe42bff9b5523bc51840d42041b523638d68e6730a73a",
+      "bytes": 19094,
+      "sha256": "6695969b4cc85a38890bb05f974dbc4e373a1a4402402c7de3c4617da216f391",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 65.71,
+      "std": 65.83,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 46666
+      "featherPixels": 41351
     },
     {
       "file": "assets/placeholder/mika_happy.png",
-      "bytes": 1131526,
-      "sha256": "5e2f623b97870f72d6abe43b2ebc3188cebd20ba5abd8b9682220f0783785edc",
+      "bytes": 37655,
+      "sha256": "05c4f1546dd169191614ffb191c033b7360c7c6ec58663131bef8eaf38c1d8c9",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 66.74,
+      "std": 66.85,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 102056
+      "featherPixels": 89604
     },
     {
       "file": "assets/placeholder/low/mika_happy.png",
-      "bytes": 509280,
-      "sha256": "d73cd72e6bc2e4a9f4b8335f9b975adac6fda4b5266ffebf3559330b0580d0f9",
+      "bytes": 19383,
+      "sha256": "d6b17a4f68d7ac694028ad56a63b032a5b15437d0565d5187b1d6898deb88693",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 66.71,
+      "std": 66.41,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 46666
+      "featherPixels": 41351
     },
     {
       "file": "assets/placeholder/mika_surprised.png",
-      "bytes": 1138310,
-      "sha256": "9cff22833700ed3be22735c57474feedbfd1c4465223a49af07af2d482fadbb8",
+      "bytes": 37983,
+      "sha256": "6ada84e5e0475d42239cc0b2e10bfa17c1982aa815581063802ec68b24b3bbf7",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 70.36,
+      "std": 70.12,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 102056
+      "featherPixels": 89604
     },
     {
       "file": "assets/placeholder/low/mika_surprised.png",
-      "bytes": 511278,
-      "sha256": "bb1a253930038cdc7c85435716e5e7b75e0765a82ef3ae9e0e1868db4eaa4b45",
+      "bytes": 19150,
+      "sha256": "7af93f41328fced8351652593610b62cd8c8d5178ae0796084c88b4536415180",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 70.37,
+      "std": 70.61,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 46666
+      "featherPixels": 41351
     },
     {
       "file": "assets/placeholder/mika_sad.png",
-      "bytes": 1137061,
-      "sha256": "a707a0a74f64ab5b76241292190408db6e30fbda6d9e19ab0cc9dfdfc9763af8",
+      "bytes": 36744,
+      "sha256": "38724b8be375a69d4dbc58b622d11a1e8b34347b6346617e8f23480a8cad0635",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 68.26,
+      "std": 67.96,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 102056
+      "featherPixels": 89604
     },
     {
       "file": "assets/placeholder/low/mika_sad.png",
-      "bytes": 511556,
-      "sha256": "9583e5b18f8500ca803f65007b762fca7c881e7f3e51fc1aeebd478fa6648e0e",
+      "bytes": 18709,
+      "sha256": "e71286f5a078214be3c48e03d90b85078a531942708a392c083e00e61ba969d4",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 68.26,
+      "std": 68.05,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 46666
+      "featherPixels": 41351
     },
     {
       "file": "assets/placeholder/mika_troubled.png",
-      "bytes": 1135861,
-      "sha256": "c15f7ba2a9bcd4e458f55f7971284f07aa80c47affaba24c47cf8f4813c2ee3b",
+      "bytes": 38999,
+      "sha256": "c9937285b5def2539bb5aebbf8fed7d82b9eeceaeeb112bf1287dd0455feea65",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
       "std": 67.2,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 102056
+      "featherPixels": 89604
     },
     {
       "file": "assets/placeholder/low/mika_troubled.png",
-      "bytes": 511291,
-      "sha256": "c2e3ac49e5dd8b13bb71d76664ffff97a3f79ea09aa009aded384c449de94835",
+      "bytes": 19595,
+      "sha256": "90bab0f766b55b5eec81defdfc4cc28899da79b9013a1ff5a3e990bff5c07020",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 67.14,
+      "std": 67.09,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 46666
+      "featherPixels": 41351
     },
     {
       "file": "assets/placeholder/protagonist_neutral.png",
-      "bytes": 806772,
-      "sha256": "791935309777af4a21c20ef8c6d9c35e4fa6501092e033bcd57cc9bcb94671d9",
+      "bytes": 32368,
+      "sha256": "ceb3205dd7cd0504f140d824794237e83705173fc5a439fc14525f1f2236a491",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 58.69,
+      "std": 58.49,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 88206
+      "featherPixels": 77410
     },
     {
       "file": "assets/placeholder/low/protagonist_neutral.png",
-      "bytes": 363136,
-      "sha256": "b02db9a5dc08d183109fb064fcc53af6987b7f1a6335256eaf666bede779ca62",
+      "bytes": 16142,
+      "sha256": "96df89562e74a4789c82a200840bcca99eea53dcd9f8f1fea8114059db19ea3b",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 58.52,
+      "std": 58.6,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 40367
+      "featherPixels": 35829
     },
     {
       "file": "assets/placeholder/protagonist_smile.png",
-      "bytes": 803604,
-      "sha256": "ca5006b79ca1e004a3c56978ad5d9252911235b6f15a54106598f83e8bbf1975",
+      "bytes": 33108,
+      "sha256": "53bf059371a68b4cc8fe5e6425281750642bfade9548e7934a970cf9888d4657",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 60.8,
+      "std": 60.4,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 88206
+      "featherPixels": 77410
     },
     {
       "file": "assets/placeholder/low/protagonist_smile.png",
-      "bytes": 363943,
-      "sha256": "f9cc7c66f31d67e3827aa40a259e88da7a248f39d505102e654da0829b8375f8",
+      "bytes": 16571,
+      "sha256": "2d2ae9f130cbb802e4f0822447b9a2330bf61388052d9d87e4cfcd7627b9e221",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 60.68,
+      "std": 60.45,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 40367
+      "featherPixels": 35829
     },
     {
       "file": "assets/placeholder/protagonist_happy.png",
-      "bytes": 803621,
-      "sha256": "6169c85955be7aa688c6071f9a6e6492ade74db02c0bc97ba0879365ab8d9731",
+      "bytes": 34914,
+      "sha256": "438275b06174ccc1b376c9da59733707cf3ec89997cbd8db60bf18ce62754d4c",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 61.92,
+      "std": 61.7,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 88206
+      "featherPixels": 77410
     },
     {
       "file": "assets/placeholder/low/protagonist_happy.png",
-      "bytes": 363131,
-      "sha256": "062b755af1b14eea84f04f2e3a30ab26d976b8048a9c71efc1fad2c8ea33ccd2",
+      "bytes": 17261,
+      "sha256": "d5bf80ab282ddb4fe4a67ed79648ad4ba979d56ec2dc81fdf2f691aeede2d13b",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 61.83,
+      "std": 61.6,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 40367
+      "featherPixels": 35829
     },
     {
       "file": "assets/placeholder/protagonist_surprised.png",
-      "bytes": 806555,
-      "sha256": "9aa69ce8ff30445bf6e3872faf0a99d515ed2868db7bfe6797f1b918487547c8",
+      "bytes": 33573,
+      "sha256": "4fefe8b817268e38c616b983dda0db91dea53191b252839bc42ed674061ed70e",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 63.96,
+      "std": 63.55,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 88206
+      "featherPixels": 77410
     },
     {
       "file": "assets/placeholder/low/protagonist_surprised.png",
-      "bytes": 364613,
-      "sha256": "c87305bed70bd1035603b7e9446a9398cda540e0926702a9516bca2e590a59a8",
+      "bytes": 16887,
+      "sha256": "1455cc4e57ed649c354e1cebfcd8d69d9e934fa93ad0002ee11b55205bcecf80",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 63.96,
+      "std": 63.5,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 40367
+      "featherPixels": 35829
     },
     {
       "file": "assets/placeholder/protagonist_sad.png",
-      "bytes": 806587,
-      "sha256": "05582ef6eaafb6a62554687ef82d0ce5dc7d03573a02e6c88f7810975364db52",
+      "bytes": 33174,
+      "sha256": "fa6feb704a45734494d499e73672d85976b8aee5fabaf26d7a4bf089a1aa4592",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 63.26,
+      "std": 62.89,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 88206
+      "featherPixels": 77410
     },
     {
       "file": "assets/placeholder/low/protagonist_sad.png",
-      "bytes": 365605,
-      "sha256": "13a4ac4650b215070311a49c58b4d0310fbe552783cab4cf10d4942ca2124253",
+      "bytes": 16661,
+      "sha256": "f1a8b118a78ebea5788cde4e636f63d3c072ef27603cdc8b95801b316880362d",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 63.23,
+      "std": 62.76,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 40367
+      "featherPixels": 35829
     },
     {
       "file": "assets/placeholder/protagonist_troubled.png",
-      "bytes": 806567,
-      "sha256": "a5d39864a9679ff5aa25636a8ffa394bdebe7d68b3f867ee7ce38747d5650059",
+      "bytes": 33922,
+      "sha256": "48238b02b330d52c43850a9d16cf9bc6ca68b4dd86744e5d1b766b9c8f1ca93b",
       "width": 720,
       "height": 1040,
       "mode": "RGBA",
-      "std": 63.73,
+      "std": 63.53,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 88206
+      "featherPixels": 77410
     },
     {
       "file": "assets/placeholder/low/protagonist_troubled.png",
-      "bytes": 364684,
-      "sha256": "ecb4b8b63dc1fec3c769660e477e0e1299804e0d4da3d0802cc8250589cb84b4",
+      "bytes": 17076,
+      "sha256": "af96479bae39ba47914bd7c69dec943a60380e05f733540c090e9b1ec370b34d",
       "width": 480,
       "height": 694,
       "mode": "RGBA",
-      "std": 63.65,
+      "std": 63.14,
       "alphaMin": 0,
       "alphaMax": 255,
-      "featherPixels": 40367
+      "featherPixels": 35829
     }
   ]
 }

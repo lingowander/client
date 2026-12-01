@@ -1,0 +1,17 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: lingowander-client
+
+Files: assets/placeholder/*.webp
+Copyright: 待定，等 D-17
+License: 待定，等 D-17
+ 图片许可：待定，等 D-17。不在这里指定具体协议。
+
+Files: assets/placeholder/*.png
+Copyright: 待定，等 D-17
+License: 待定，等 D-17
+ 图片许可：待定，等 D-17。不在这里指定具体协议。
+
+Files: assets/placeholder/low/*.png
+Copyright: 待定，等 D-17
+License: 待定，等 D-17
+ 图片许可：待定，等 D-17。不在这里指定具体协议。

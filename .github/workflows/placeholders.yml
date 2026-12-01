@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: placeholders
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - "tool/gen_placeholders.py"
+      - "tool/verify_placeholders.py"
+      - "tool/requirements.txt"
+      - "assets/placeholder/**"
+      - "assets/README.md"
+      - ".reuse/dep5"
+      - ".github/workflows/placeholders.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "tool/gen_placeholders.py"
+      - "tool/verify_placeholders.py"
+      - "tool/requirements.txt"
+      - "assets/placeholder/**"
+      - "assets/README.md"
+      - ".reuse/dep5"
+      - ".github/workflows/placeholders.yml"
+
+jobs:
+  verify:
+    name: regenerate and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned generator dependencies
+        run: python -m pip install -r tool/requirements.txt
+
+      - name: Regenerate placeholder assets and check them
+        run: python tool/verify_placeholders.py

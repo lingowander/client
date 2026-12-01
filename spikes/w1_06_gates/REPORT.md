@@ -81,13 +81,14 @@ spike 没有接入录音插件或闭源 SDK，音频是本地 PCM mock。
 
 ## 占位图
 
-自动生成，许可待定（D-17）。脚本 `tool/gen_placeholders.py` 为 GPL-3.0-only。
+自动生成，图片许可是「待定，等 D-17」。脚本 `tool/gen_placeholders.py` 为 GPL-3.0-only。
 
 ```bash
+python3 -m pip install -r tool/requirements.txt
 python3 tool/gen_placeholders.py
 ```
 
-种子 **20261118**。本次写入 6 张 WebP 和 24 张 PNG，清单在 `assets/placeholder/manifest.json`。换成别的素材后应重跑第三关测试。
+种子 **20261118**。纹理是色块，避免逐像素噪点把 PNG 撑大。6 张 WebP 和 24 张 PNG 的字节数在 `assets/placeholder/manifest.json`。换成别的素材后应重跑第三关测试。
 
 ## 遗留项
 
