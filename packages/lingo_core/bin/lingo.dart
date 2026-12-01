@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:io';
 
 import 'package:lingo_core/lingo_core.dart';

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 /// Wire values of `task_type` in lingo_protocol common.
 ///
 /// These strings are the contract. The schema definition that holds the enum

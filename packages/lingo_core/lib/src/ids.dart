@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:math';
 
 import 'package:lingo_protocol/lingo_protocol.dart';

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:io';
 
 /// Walks upward until the published turn_output schema is found.
