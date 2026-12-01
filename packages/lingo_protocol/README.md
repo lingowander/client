@@ -2,9 +2,9 @@
 
 语遇的接口与模型输出契约。这是一个纯 Dart 包，不依赖 Flutter。
 
-Dart 占位包仍在：`lib/lingo_protocol.dart` 和 `test/lingo_protocol_test.dart` 还是占位库和它的单元测试，没有生成的 Dart 客户端。服务端实现在配套的私有 Go 仓库，不在这里。
+Dart 类型由 `tool/generate_types.py` 从 `schema/` 生成，放在 `lib/src/generated/`。线上字段保持 snake_case。`schema_name` 的类型是 common 的 `SchemaName`，每份契约在解码和构造时再核对自己的 `const`，所以 `turn_output` 不能装进 `weakness_plan`。`lines[].expression` 和 `translation` 按 schema 现状生成：表情是 schema 里的枚举，`translation` 是可选字符串，省略解码为 `null`。不在类型外面另写一套取值。服务端实现在配套的私有 Go 仓库，不在这里。
 
-JSON Schema draft 2020-12 的 v0 放在 `schema/`。`validate.py` 和它的 Python 依赖只在开发时用来校验样例，不进入客户端运行时，也不是这个 Dart 包的依赖。
+JSON Schema draft 2020-12 的 v0 放在 `schema/`。`validate.py` 和它的 Python 依赖只在开发时用来校验样例，不进入客户端运行时，也不是这个 Dart 包的依赖。Dart 包没有新增运行时依赖。
 
 Python 校验测试在 `tests/`，Dart 测试在 `test/`。两个目录只差一个字母：`dart test` 只跑 `test/`，`validate.py` 只跑 schema 样例，`tests/` 是这条 Python 检查的入口。
 
@@ -23,7 +23,7 @@ Python 校验测试在 `tests/`，Dart 测试在 `test/`。两个目录只差一
 
 | 路径 | 作用 |
 | --- | --- |
-| `lib/`、`test/` | Dart 占位包和它的单元测试。 |
+| `lib/`、`test/` | 生成的 Dart 类型和它的往返测试。`tool/generate_types.py --check` 确认生成物没有过期。 |
 | `schema/common.schema.json` | 语言对、id、`task_type` 等共享定义。它本身不是一份回合载荷。 |
 | `schema/turn_output.schema.json` | 对白模型每一回合的输出。 |
 | `schema/turn_analysis.schema.json` | 回合后分析。 |
