@@ -98,6 +98,78 @@ void main() {
     expect(countError.message, contains('8'));
   });
 
+  test('unknown fields, JSON null, and list immutability are rejected', () {
+    final original = jsonDecode(
+      File('${root.path}/examples/turn_output/valid_cafe_opening.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final unknown = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    unknown['extra_field'] = 'no';
+    final unknownError = _rejection(() => TurnOutput.fromJson(unknown));
+    expect(unknownError.message, contains('未知字段'));
+    expect(unknownError.message, contains('extra_field'));
+
+    final nulled = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    final lines = nulled['lines'] as List<dynamic>;
+    (lines.first as Map<String, dynamic>)['translation'] = null;
+    final nullError = _rejection(() => TurnOutput.fromJson(nulled));
+    expect(nullError.path, '/lines/0/translation');
+    expect(nullError.message, contains('null'));
+
+    final decoded = TurnOutput.fromJson(original);
+    expect(
+      () => decoded.lines.add(
+        TurnOutputLine(
+          lineId: 'lx',
+          lang: 'en',
+          text: 'More.',
+          expression: TurnOutputLineExpression.neutral,
+        ),
+      ),
+      throwsUnsupportedError,
+    );
+    final supplied = [
+      TurnOutputLine(
+        lineId: 'l1',
+        lang: 'en',
+        text: 'Hello.',
+        expression: TurnOutputLineExpression.neutral,
+      ),
+    ];
+    final built = TurnOutput(
+      turnId: '00000000-0000-4000-8000-000000000010',
+      pair: LangPair(src: 'zh', tgt: 'en'),
+      speaker: 'npc_mika',
+      lines: supplied,
+      sceneState: TurnOutputSceneState(
+        beatId: 'b1',
+        goalProgress: TurnOutputSceneStateGoalProgress.advancing,
+        tension: 0.2,
+      ),
+      meta: TurnOutputMeta(promptId: 'turn', promptVersion: '0.1.0'),
+    );
+    supplied.clear();
+    expect(built.lines, hasLength(1));
+    expect(() => built.lines.clear(), throwsUnsupportedError);
+  });
+
+  test('an integer field accepts 1.0 and stores it as an int', () {
+    final original = jsonDecode(
+      File('${root.path}/examples/turn_analysis/valid_zh_en_order.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final signals = original['engagement_signals'] as Map<String, dynamic>;
+    signals['turn_length'] = 1.0;
+    final decoded = TurnAnalysis.fromJson(original);
+    expect(decoded.engagementSignals.turnLength, 1);
+    expect(decoded.engagementSignals.turnLength, isA<int>());
+
+    signals['turn_length'] = 1.5;
+    final error = _rejection(() => TurnAnalysis.fromJson(original));
+    expect(error.path, '/engagement_signals/turn_length');
+    expect(error.message, contains('整数'));
+  });
+
   test(
     'translation stays optional and expression values come from the schema',
     () {

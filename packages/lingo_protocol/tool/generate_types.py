@@ -503,7 +503,9 @@ def compile_model(
             fail(f"{current}.{json_name} is an inline object; give it a $def")
         if resolved.get("type") == "array":
             item = compile_type(resolved["items"], doc_key, owner, json_name + "_item", False)
-            item.dart_name = "item"
+            # Each list owns its item pattern variable. A shared name like
+            # `_itemPattern` would keep only the first pattern.
+            item.dart_name = f"{dart_name}Item"
             return Field(
                 json_name=json_name,
                 dart_name=dart_name,
@@ -730,6 +732,8 @@ def read_call(item: Field) -> str:
         tail = "".join(f", {arg}" for arg in extra)
         return f"{fn}(jsonMap, {key}, path{tail})"
     if item.kind == "int":
+        if item.checker:
+            return f"readRequiredInteger(jsonMap, {key}, path, check: {item.checker})"
         extra = integer_args(item)
         tail = "".join(f", {arg}" for arg in extra)
         return f"readRequiredInteger(jsonMap, {key}, path{tail})"
@@ -944,6 +948,9 @@ def emit_factory_check(writer: Writer, item: Field) -> None:
             emit_string_check(writer, item, name, path, indent="    ")
         return
     if item.kind == "int":
+        if item.checker:
+            writer.line(f"    {item.checker}({name}, {path});")
+            return
         extra = integer_args(item)
         tail = "".join(f", {arg}" for arg in extra)
         writer.line(f"    validateInteger({name}, {path}{tail});")
@@ -963,10 +970,11 @@ def emit_factory_check(writer: Writer, item: Field) -> None:
             writer.line(
                 f"    final {frozen} = {name} == null ? null : {element}.unmodifiable({name});"
             )
-            writer.line(f"    if ({frozen} != null) {{")
-            emit_length_check(writer, item, frozen, path, indent="      ")
-            emit_list_item_checks(writer, item, frozen, path, indent="      ")
-            writer.line("    }")
+            if _list_has_checks(item):
+                writer.line(f"    if ({frozen} != null) {{")
+                emit_length_check(writer, item, frozen, path, indent="      ")
+                emit_list_item_checks(writer, item, frozen, path, indent="      ")
+                writer.line("    }")
         else:
             writer.line(f"    final {frozen} = {element}.unmodifiable({name});")
             emit_length_check(writer, item, frozen, path, indent="    ")
@@ -991,6 +999,13 @@ def emit_number_check(writer: Writer, item: Field, name: str, path: str, indent:
     extra = number_args(item)
     tail = "".join(f", {arg}" for arg in extra)
     writer.line(f"{indent}validateNumber({name}, {path}{tail});")
+
+
+def _list_has_checks(item: Field) -> bool:
+    if item.min_items is not None or item.max_items is not None:
+        return True
+    inner = item.item
+    return inner is not None and inner.kind == "string"
 
 
 def emit_list_item_checks(
@@ -1053,10 +1068,7 @@ def emit_checker(item: Checker, patterns: dict[str, str]) -> list[str]:
         if item.max_length is not None:
             extra.append(f"maxLength: {item.max_length}")
         if item.pattern is not None:
-            var = f"_{camel(item.name.removeprefix('check'))[0].lower() + camel(item.name.removeprefix('check'))[1:]}Pattern"
-            # checkLanguageCode -> languageCode
-            tail = item.name.removeprefix("check")
-            var = "_" + tail[:1].lower() + tail[1:] + "Pattern"
+            var = pattern_var(item)
             patterns[var] = item.pattern
             extra.append(f"pattern: {var}")
         if item.format is not None:
@@ -1065,6 +1077,19 @@ def emit_checker(item: Checker, patterns: dict[str, str]) -> list[str]:
         writer.line(f"  validateString(value, path{tail});")
         writer.line("}")
         return writer.lines
+    if item.kind == "int":
+        writer.line(f"void {item.name}(int value, String path) {{")
+        extra = []
+        if item.minimum is not None:
+            extra.append(f"minimum: {as_int(item.minimum, item.name)}")
+        if item.maximum is not None:
+            extra.append(f"maximum: {as_int(item.maximum, item.name)}")
+        tail = "".join(f", {arg}" for arg in extra)
+        writer.line(f"  validateInteger(value, path{tail});")
+        writer.line("}")
+        return writer.lines
+    if item.kind != "double":
+        fail(f"checker {item.name} has unsupported kind {item.kind}")
     writer.line(f"void {item.name}(double value, String path) {{")
     extra = []
     if item.minimum is not None:
