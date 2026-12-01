@@ -94,6 +94,33 @@ jobs:
         working-directory: packages/lingo_testkit
         run: dart test
 
+  w1-06-gates:
+    name: w1-06 gate acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve spike dependencies
+        working-directory: spikes/w1_06_gates
+        run: flutter pub get
+
+      - name: Analyze spike
+        working-directory: spikes/w1_06_gates
+        run: flutter analyze
+
+      - name: Test spike
+        working-directory: spikes/w1_06_gates
+        run: flutter test
+
   build:
     name: build android and linux
     runs-on: ubuntu-24.04
