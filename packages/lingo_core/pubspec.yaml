@@ -1,11 +1,14 @@
 name: lingo_core
-description: Narrative core for Lingowander (语遇). Pure Dart; no Flutter dependency.
+description: Narrative turn loop for Lingowander (语遇). Pure Dart; no Flutter dependency.
 publish_to: "none"
 resolution: workspace
 version: 0.0.1
 
 environment:
   sdk: ^3.14.0
+
+dependencies:
+  lingo_protocol: ^0.0.1
 
 dev_dependencies:
   lints: ^6.0.0
