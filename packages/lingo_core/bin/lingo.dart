@@ -126,7 +126,11 @@ Future<void> _replay(_Args args) async {
   if (path == null) {
     throw FormatException('replay 需要日志路径');
   }
-  stdout.write(replayTranscript(File(path).readAsStringSync()));
+  final file = File(path);
+  if (!file.existsSync()) {
+    throw FormatException('日志不存在：$path');
+  }
+  stdout.write(replayTranscript(file.readAsStringSync()));
 }
 
 Future<void> _rerun(_Args args) async {
@@ -135,6 +139,9 @@ Future<void> _rerun(_Args args) async {
     throw FormatException('rerun 需要日志路径');
   }
   final source = File(path);
+  if (!source.existsSync()) {
+    throw FormatException('日志不存在：$path');
+  }
   final destination = File(args.logPath ?? '${source.path}.rerun.jsonl');
   await rerunCafeLog(
     source: source,
