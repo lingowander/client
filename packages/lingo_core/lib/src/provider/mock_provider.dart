@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'model_provider.dart';
 
 /// Offline provider. [respond] is a pure function of the request, and the
