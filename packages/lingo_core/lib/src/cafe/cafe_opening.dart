@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -483,8 +485,14 @@ Future<File> rerunCafeLog({
   for (final record in records) {
     if (record['record'] == 'session_start') start = record;
     if (record['record'] == 'turn') {
+      final index = record['turn_index'];
       final player = record['player_input'];
-      if (player is String && player.isNotEmpty) inputs.add(player);
+      // Turn 0 is the opening and has no player line. Later turns keep blank
+      // input, including consecutive empty lines, so the rerun takes the same
+      // number of steps.
+      if (player is String && index is int && index > 0) {
+        inputs.add(player);
+      }
     }
   }
   if (start == null) {

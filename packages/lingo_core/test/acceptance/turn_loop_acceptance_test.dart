@@ -467,17 +467,6 @@ void main() {
         rerunFile.readAsStringSync() == logFile.readAsStringSync();
     final echoDrift =
         play.stdout.contains('You:') && !replay.stdout.contains('You:');
-    if (rerun.exitCode != 0 || !same || echoDrift) {
-      markTestSkipped(
-        '已知问题 P2-W1-05-BLANK-RERUN。'
-        '三次空行会把场面推进到收束（play exit ${play.exitCode}），'
-        '但 rerun 丢弃空的 player_input。'
-        'rerun exit ${rerun.exitCode}，日志一致：$same，'
-        '现场有 You: 而 replay 没有：$echoDrift。'
-        'stderr：${_clip(rerun.stderr)}',
-      );
-      return;
-    }
     expect(rerun.exitCode, 0, reason: rerun.stderr);
     expect(same, isTrue);
     expect(echoDrift, isFalse);
@@ -492,19 +481,6 @@ void main() {
       '--log',
       '$missing.rerun',
     ]);
-    final crashed =
-        replay.stderr.contains('Unhandled exception') ||
-        rerun.stderr.contains('Unhandled exception');
-    if (crashed) {
-      markTestSkipped(
-        '已知问题 P3-W1-05-MISSING-LOG。'
-        '日志文件不存在时 replay/rerun 抛出未捕获的 FileSystemException，'
-        '而不是退出码 1 加一句可读说明。'
-        'replay stderr：${_clip(replay.stderr)} '
-        'rerun stderr：${_clip(rerun.stderr)}',
-      );
-      return;
-    }
     expect(replay.exitCode, 1, reason: replay.stderr);
     expect(rerun.exitCode, 1, reason: rerun.stderr);
     expect(replay.stderr, isNot(contains('Unhandled exception')));
@@ -662,10 +638,4 @@ Future<_CliResult> _cli(
   final stderrText = await process.stderr.transform(utf8.decoder).join();
   final exitCode = await process.exitCode.timeout(const Duration(seconds: 45));
   return _CliResult(exitCode, stdoutText, stderrText);
-}
-
-String _clip(String text) {
-  final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-  if (flat.length <= 240) return flat;
-  return '${flat.substring(0, 240)}…';
 }
