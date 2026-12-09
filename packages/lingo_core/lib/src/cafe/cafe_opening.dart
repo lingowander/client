@@ -90,6 +90,37 @@ class CafeSession {
     );
   }
 
+  /// Same mock scene as [CafeSession.mock], fed from strings instead of a
+  /// checkout. The phone has no repository directory.
+  factory CafeSession.mockBundle({
+    required PromptManifest prompts,
+    required SchemaCatalog schemas,
+    required Map<String, dynamic> opening,
+    required Map<String, dynamic> remembered,
+    SessionLog? log,
+    int seed = defaultSeed,
+    int chunkSize = 24,
+  }) {
+    final turnPrompt = prompts.require('turn', '0.1.0');
+    final analysisPrompt = prompts.require('turn_analysis', '0.1.0');
+    final script = CafeScript.examples(
+      turnPrompt: turnPrompt,
+      analysisPrompt: analysisPrompt,
+      opening: opening,
+      remembered: remembered,
+    );
+    return CafeSession(
+      provider: MockProvider(respond: script.respond, chunkSize: chunkSize),
+      schemas: schemas,
+      turnPrompt: turnPrompt,
+      analysisPrompt: analysisPrompt,
+      ids: TurnIds(seed),
+      log: log ?? SessionLog.memory(),
+      chunkSize: chunkSize,
+      seed: seed,
+    );
+  }
+
   /// Plays the opening beat. Mika speaks before the player types.
   Future<PlayedTurn> open() {
     _ensureStarted();
@@ -306,6 +337,13 @@ class CafeScript {
     required this.analysisPrompt,
   }) : _opening = _readExample(repoRoot, 'valid_cafe_opening.json'),
        _remembered = _readExample(repoRoot, 'valid_cafe_order_remembered.json');
+
+  CafeScript.examples({
+    required this.turnPrompt,
+    required this.analysisPrompt,
+    required this._opening,
+    required this._remembered,
+  });
 
   final PromptTemplate turnPrompt;
   final PromptTemplate analysisPrompt;
