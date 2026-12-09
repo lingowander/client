@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 import '../task_type.dart';
 
 /// One streamed piece of model text, in arrival order.

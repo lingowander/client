@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 /// Player-visible text. Learning fields stay off the screen. Optional
 /// `translation` stays in the JSON and is not printed.
 String renderNpc(Map<String, dynamic> output) {

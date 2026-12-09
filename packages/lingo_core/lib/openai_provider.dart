@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
 /// OpenAI-compatible streaming provider.
 ///
 /// Kept out of `lingo_core.dart` so the core library does not import the HTTP
