@@ -8,20 +8,34 @@ import 'dart:io';
 class SessionLog {
   SessionLog(this.file);
 
-  final File file;
+  /// Keeps the same bytes as a file log, without a path the phone can write.
+  SessionLog.memory() : file = null;
+
+  final File? file;
+  final StringBuffer _memory = StringBuffer();
   IOSink? _sink;
+  var _open = false;
+
+  /// Lines written so far. A file log mirrors them here, so this matches the
+  /// file after [close].
+  String get text => _memory.toString();
 
   void open() {
-    file.parent.createSync(recursive: true);
-    _sink = file.openWrite();
+    if (_open) return;
+    _open = true;
+    final target = file;
+    if (target == null) return;
+    target.parent.createSync(recursive: true);
+    _sink = target.openWrite();
   }
 
   void write(Map<String, dynamic> record) {
-    final sink = _sink;
-    if (sink == null) {
+    if (!_open) {
       throw StateError('session log is not open');
     }
-    sink.writeln(jsonEncode(record));
+    final line = jsonEncode(record);
+    _memory.writeln(line);
+    _sink?.writeln(line);
   }
 
   Future<void> close() async {

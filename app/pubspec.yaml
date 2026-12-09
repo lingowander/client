@@ -23,3 +23,20 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/placeholder/bg_cafe_1920x1080.webp
+    - assets/placeholder/mika_neutral.png
+    - assets/placeholder/mika_smile.png
+    - assets/placeholder/mika_happy.png
+    - assets/placeholder/mika_surprised.png
+    - assets/placeholder/mika_sad.png
+    - assets/placeholder/mika_troubled.png
+    - assets/prompts/manifest.json
+    - assets/prompts/turn/cafe_opening_v0.1.0.md
+    - assets/prompts/turn_analysis/cafe_opening_v0.1.0.md
+    - assets/schema/common.schema.json
+    - assets/schema/turn_analysis.schema.json
+    - assets/schema/turn_output.schema.json
+    - assets/schema/weakness_plan.schema.json
+    - assets/examples/turn_output/valid_cafe_opening.json
+    - assets/examples/turn_output/valid_cafe_order_remembered.json
