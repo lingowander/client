@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // Generated from packages/lingo_protocol/schema/*.schema.json.
 // Do not edit by hand. Regenerate with:
 //

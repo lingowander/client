@@ -92,6 +92,60 @@ void main() {
     await rerunCafeLog(source: logFile, destination: rerun, repoRoot: root);
     expect(rerun.readAsStringSync(), text);
   });
+
+  test('an in-memory bundle matches the filesystem mock', () async {
+    final root = findRepoRoot();
+    final temp = Directory.systemTemp.createTempSync('lingo-cafe-mem');
+    final logFile = File('${temp.path}/cafe.jsonl');
+    final fileSession = CafeSession.mock(repoRoot: root, logFile: logFile);
+    await fileSession.runInputs(inputs);
+
+    final promptDir = Directory(joinPath(root.path, const ['prompts']));
+    final prompts = PromptManifest.parse(
+      manifestSource: File(joinPath(promptDir.path, const ['manifest.json']))
+          .readAsStringSync(),
+      readSource: (relative) {
+        return File(joinPath(promptDir.path, relative.split('/')))
+            .readAsStringSync();
+      },
+      pathOf: (relative) => joinPath(promptDir.path, relative.split('/')),
+    );
+    final schemaDir = Directory(
+      joinPath(root.path, const ['packages', 'lingo_protocol', 'schema']),
+    );
+    final schemas = <String, Map<String, dynamic>>{};
+    for (final entity in schemaDir.listSync()) {
+      if (entity is! File || !entity.path.endsWith('.schema.json')) continue;
+      final name = entity.uri.pathSegments.last;
+      const suffix = '.schema.json';
+      final contract = name.substring(0, name.length - suffix.length);
+      final decoded = jsonDecode(entity.readAsStringSync());
+      schemas[contract] = (decoded as Map).cast<String, dynamic>();
+    }
+    Map<String, dynamic> example(String name) {
+      final file = File(
+        joinPath(root.path, [
+          'packages',
+          'lingo_protocol',
+          'examples',
+          'turn_output',
+          name,
+        ]),
+      );
+      return (jsonDecode(file.readAsStringSync()) as Map)
+          .cast<String, dynamic>();
+    }
+
+    final memory = CafeSession.mockBundle(
+      prompts: prompts,
+      schemas: SchemaCatalog.fromMaps(schemas),
+      opening: example('valid_cafe_opening.json'),
+      remembered: example('valid_cafe_order_remembered.json'),
+    );
+    await memory.runInputs(inputs);
+    expect(memory.transcript, fileSession.transcript);
+    expect(memory.log.text, logFile.readAsStringSync());
+  });
 }
 
 class _RecordingProvider implements ModelProvider {

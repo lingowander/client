@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 /// Immutable Dart types for the lingo_protocol v0 turn contracts.
 ///
 /// The files under `src/generated` come from `schema/*.schema.json`.
