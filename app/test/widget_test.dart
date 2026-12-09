@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingowander/features/story/cafe_audio.dart';
+import 'package:lingowander/features/story/cafe_chrome.dart';
 import 'package:lingowander/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +16,13 @@ void main() {
   // The asset bundle caches the Future from the first test. A later test's
   // fake-async zone never resumes that already-completed Future, so the
   // opening stays on "正在开场…". Clearing the cache makes each test load again.
-  setUp(rootBundle.clear);
+  setUp(() {
+    rootBundle.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          return null;
+        });
+  });
 
   testWidgets('word choice then typing finishes the cafe opening', (
     tester,
@@ -25,10 +34,12 @@ void main() {
     );
     expect(find.text('建议：选字。打字、选字、按住说话都可以。'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('cafe-choice-c1')));
     await tester.tap(find.byKey(const Key('cafe-choice-c1')));
     await _until(tester, find.textContaining('Do you want anything else'));
     expect(find.textContaining('你：An iced latte, please.'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('cafe-choice-c1')));
     await tester.tap(find.byKey(const Key('cafe-choice-c1')));
     await _until(tester, find.textContaining('Iced latte, no sugar'));
     expect(
@@ -38,8 +49,7 @@ void main() {
     expect(find.text('建议：打字。打字、选字、按住说话都可以。'), findsOneWidget);
     expect(find.byKey(const Key('cafe-choice-c1')), findsNothing);
 
-    await tester.enterText(find.byKey(const Key('cafe-field')), 'Thanks.');
-    await tester.tap(find.byKey(const Key('cafe-send')));
+    await _type(tester, 'Thanks.');
     await _until(tester, find.byKey(const Key('cafe-done')));
     expect(find.textContaining('keep the window seat for you'), findsOneWidget);
     expect(find.byKey(const Key('cafe-field')), findsNothing);
@@ -65,6 +75,7 @@ void main() {
   ) async {
     await _open(tester);
     final voice = find.byKey(const Key('cafe-voice'));
+    await tester.ensureVisible(voice);
     final gesture = await tester.startGesture(tester.getCenter(voice));
     await tester.pump(const Duration(milliseconds: 40));
     await gesture.up();
@@ -97,6 +108,172 @@ void main() {
     );
     expect(data.length, greaterThan(1000));
     expect(String.fromCharCodes(data.take(4)), 'RIFF');
+  });
+
+  testWidgets('dialogue overlays the full-screen stage', (tester) async {
+    await _open(tester);
+    final stage = tester.getRect(find.byKey(const Key('cafe-stage')));
+    final background = tester.getRect(find.byKey(const Key('cafe-background')));
+    final dialogue = tester.getRect(find.byKey(const Key('cafe-dialogue')));
+    final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+
+    expect(stage.width, closeTo(view.width, 0.5));
+    expect(stage.height, closeTo(view.height, 0.5));
+    expect(background.width, closeTo(stage.width, 0.5));
+    expect(background.height, closeTo(stage.height, 0.5));
+    expect(view.width, greaterThan(view.height));
+
+    final overlap = stage.intersect(dialogue);
+    expect(overlap.width, closeTo(dialogue.width, 0.5));
+    expect(overlap.height, closeTo(dialogue.height, 0.5));
+    expect(dialogue.center.dy, greaterThan(stage.height * 0.45));
+    expect(dialogue.height, lessThan(stage.height));
+
+    final box = tester.widget<Material>(find.byKey(const Key('cafe-dialogue')));
+    expect(box.color!.a, greaterThan(0.45));
+    expect(box.color!.a, lessThan(0.9));
+
+    final dialogueElement = tester.element(
+      find.byKey(const Key('cafe-dialogue')),
+    );
+    Element? shared;
+    dialogueElement.visitAncestorElements((ancestor) {
+      if (ancestor.widget is! Stack) return true;
+      final stage = find.descendant(
+        of: find.byElementPredicate((element) => identical(element, ancestor)),
+        matching: find.byKey(const Key('cafe-stage')),
+      );
+      if (stage.evaluate().isEmpty) return true;
+      shared = ancestor;
+      return false;
+    });
+    expect(shared, isNotNull);
+  });
+
+  testWidgets('opening and the play control emit the local blip', (
+    tester,
+  ) async {
+    final clips = <Uint8List>[];
+    await _open(tester, audio: CafeAudio(player: _ClipPlayer(clips)));
+    for (var i = 0; i < 20 && clips.isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(clips, isNotEmpty);
+    expect(String.fromCharCodes(clips.first.take(4)), 'RIFF');
+    expect(String.fromCharCodes(clips.first.sublist(8, 12)), 'WAVE');
+    final played = clips.length;
+    final button = find.byKey(const Key('cafe-sound'));
+    expect(find.text('播放提示音'), findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    for (var i = 0; i < 20 && clips.length < played + 1; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(clips.length, played + 1);
+  });
+
+  testWidgets('the page locks landscape and asks for immersive bars', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          calls.add(call);
+          return null;
+        });
+    await _open(tester);
+    final orientations = calls.firstWhere(
+      (call) => call.method == 'SystemChrome.setPreferredOrientations',
+    );
+    expect(
+      (orientations.arguments as List).map((item) => '$item').toList(),
+      kCafeLandscape.map((item) => item.toString()).toList(),
+    );
+    expect(
+      calls.any(
+        (call) =>
+            call.method == 'SystemChrome.setEnabledSystemUIMode' &&
+            call.arguments == 'SystemUiMode.immersiveSticky',
+      ),
+      isTrue,
+    );
+  });
+
+  test('android launches landscape and does not ask for a microphone', () {
+    final root = _repoRoot();
+    final manifest = File(
+      _join(root, [
+        'app',
+        'android',
+        'app',
+        'src',
+        'main',
+        'AndroidManifest.xml',
+      ]),
+    ).readAsStringSync();
+    expect(manifest, contains('android:screenOrientation="sensorLandscape"'));
+    expect(manifest, contains('android:appCategory="game"'));
+    expect(
+      manifest,
+      contains('android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY'),
+    );
+    expect(manifest, isNot(contains('RECORD_AUDIO')));
+    for (final variant in ['debug', 'profile']) {
+      final extra = File(
+        _join(root, [
+          'app',
+          'android',
+          'app',
+          'src',
+          variant,
+          'AndroidManifest.xml',
+        ]),
+      ).readAsStringSync();
+      expect(extra, isNot(contains('RECORD_AUDIO')));
+    }
+    final activity = File(
+      _join(root, [
+        'app',
+        'android',
+        'app',
+        'src',
+        'main',
+        'kotlin',
+        'com',
+        'lingowander',
+        'lingowander',
+        'MainActivity.kt',
+      ]),
+    ).readAsStringSync();
+    expect(activity, contains('com.lingowander/cafe_audio'));
+    expect(activity, contains('MediaPlayer'));
+    expect(activity, contains('playWav'));
+    expect(activity, isNot(contains('RECORD_AUDIO')));
+    expect(kCafeLandscape, [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  });
+
+  test('the advance blip is a local wav with a stated license', () {
+    final root = _repoRoot();
+    final wav = File(_join(root, ['assets', 'audio', 'cafe_advance.wav']))
+        .readAsBytesSync();
+    expect(wav.length, 20330);
+    expect(String.fromCharCodes(wav.take(4)), 'RIFF');
+    expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+    final rate = ByteData.sublistView(wav).getUint32(24, Endian.little);
+    expect(rate, 22050);
+    final note = File(_join(root, ['assets', 'audio', 'PROVENANCE.md']))
+        .readAsStringSync();
+    expect(note, contains('CC0-1.0'));
+    expect(note, contains('cafe_advance.wav'));
+    expect(
+      note,
+      contains(
+        'f4097ba7cb3084838e48de33e84327b8889f451606634a609dd388b254e121ad',
+      ),
+    );
   });
 
   test('bundled cafe files match the repository sources', () async {
@@ -161,6 +338,7 @@ void main() {
         'placeholder',
         'mika_smile.png',
       ],
+      'assets/audio/cafe_advance.wav': ['assets', 'audio', 'cafe_advance.wav'],
     };
     for (final entry in pairs.entries) {
       final bundled = await rootBundle.load(entry.key);
@@ -177,20 +355,35 @@ void main() {
   });
 }
 
-Future<void> _open(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(390, 844);
+Future<void> _open(WidgetTester tester, {CafeAudio? audio}) async {
+  tester.view.physicalSize = const Size(844, 390);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   // A fresh key so each test mounts a new session. pumpWidget reuses State
   // when the root widget type and key stay the same.
-  await tester.pumpWidget(LingowanderApp(key: UniqueKey()));
+  await tester.pumpWidget(LingowanderApp(key: UniqueKey(), audio: audio));
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
 Future<void> _type(WidgetTester tester, String text) async {
-  await tester.enterText(find.byKey(const Key('cafe-field')), text);
-  await tester.tap(find.byKey(const Key('cafe-send')));
+  final field = find.byKey(const Key('cafe-field'));
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
+  final send = find.byKey(const Key('cafe-send'));
+  await tester.ensureVisible(send);
+  await tester.tap(send);
+}
+
+class _ClipPlayer implements CafeWavPlayer {
+  _ClipPlayer(this.clips);
+
+  final List<Uint8List> clips;
+
+  @override
+  Future<void> playWav(Uint8List wav) async {
+    clips.add(Uint8List.fromList(wav));
+  }
 }
 
 Future<void> _until(WidgetTester tester, Finder finder) async {

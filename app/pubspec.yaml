@@ -31,6 +31,7 @@ flutter:
     - assets/placeholder/mika_surprised.png
     - assets/placeholder/mika_sad.png
     - assets/placeholder/mika_troubled.png
+    - assets/audio/cafe_advance.wav
     - assets/prompts/manifest.json
     - assets/prompts/turn/cafe_opening_v0.1.0.md
     - assets/prompts/turn_analysis/cafe_opening_v0.1.0.md
