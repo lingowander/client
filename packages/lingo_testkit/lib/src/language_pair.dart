@@ -1,26 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-/// 一档学习或游戏所使用的语言对。
-///
-/// [source] 与 [target] 相同表示纯游戏，不产生学习档案。
-final class LanguagePair {
-  const LanguagePair({required this.source, required this.target});
+import 'package:lingo_protocol/lingo_protocol.dart';
 
-  final String source;
-  final String target;
+export 'package:lingo_protocol/lingo_protocol.dart' show LangPair;
 
-  bool get isPureGame => source == target;
-
-  @override
-  bool operator ==(Object other) {
-    return other is LanguagePair &&
-        other.source == source &&
-        other.target == target;
-  }
-
-  @override
-  int get hashCode => Object.hash(source, target);
-
-  @override
-  String toString() => '$source→$target';
+/// 纯游戏是 `src` 与 `tgt` 相同。字段名和取值规则跟 lingo_protocol 的 `pair` 一致。
+extension LangPairBuckets on LangPair {
+  bool get isPureGame => src == tgt;
 }
