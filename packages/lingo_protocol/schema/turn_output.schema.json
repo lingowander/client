@@ -40,17 +40,19 @@
     "lines": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 8,
       "items": {
         "$ref": "#/$defs/TurnOutputLine"
       },
-      "description": "角色台词。至少一句。每句的 lang 是该句文本的语言，学习回合里应等于 pair.tgt；纯游戏时 src 与 tgt 相同。"
+      "description": "角色台词。至少一句，最多 8 句。文档没有句数上限，这是工程护栏。每句的 lang 是该句文本的语言，学习回合里应等于 pair.tgt；纯游戏时 src 与 tgt 相同。"
     },
     "choices": {
       "type": "array",
+      "maxItems": 6,
       "items": {
         "$ref": "#/$defs/TurnOutputChoice"
       },
-      "description": "可选的玩家选项。自由输入的回合可以不给这个字段。选项是否必须出现，文档没有规定，所以 v0 不强制非空。"
+      "description": "可选的玩家选项，最多 6 项。自由输入的回合可以不给这个字段。选项是否必须出现，文档没有规定，所以 v0 不强制非空。文档没有项数上限，这是工程护栏。"
     },
     "input_mode_hint": {
       "type": "string",
@@ -62,24 +64,27 @@
     },
     "proposed_events": {
       "type": "array",
+      "maxItems": 8,
       "items": {
         "$ref": "#/$defs/TurnOutputProposedEvent"
       },
-      "description": "模型提议的故事事件。可以没有。不在本场允许列表里的事件由代码降级，不在本 schema 里拒绝。"
+      "description": "模型提议的故事事件，最多 8 条。可以没有。不在本场允许列表里的事件由代码降级，不在本 schema 里拒绝。文档没有条数上限，这是工程护栏。"
     },
     "image_requests": {
       "type": "array",
+      "maxItems": 6,
       "items": {
         "$ref": "#/$defs/TurnOutputImageRequest"
       },
-      "description": "异步出图或换立绘的槽位请求。模型不在这里写图像提示词。表情取值不在本数组里重复，见 lines[].expression。"
+      "description": "异步出图或换立绘的槽位请求，最多 6 条。模型不在这里写图像提示词。表情取值不在本数组里重复，见 lines[].expression。文档没有条数上限，这是工程护栏。"
     },
     "memory_notes": {
       "type": "array",
+      "maxItems": 8,
       "items": {
         "$ref": "#/$defs/TurnOutputMemoryNote"
       },
-      "description": "模型提议的记忆笔记。写入事实表前要由代码校验。可以没有。"
+      "description": "模型提议的记忆笔记，最多 8 条。写入事实表前要由代码校验。可以没有。文档没有条数上限，这是工程护栏。"
     },
     "meta": {
       "$ref": "#/$defs/TurnOutputMeta"
@@ -102,7 +107,8 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "description": "玩家可见的台词。学习回合里这是目标语文本。"
+          "maxLength": 480,
+          "description": "玩家可见的台词。学习回合里这是目标语文本。文档没有字数上限，480 是工程护栏，按 Unicode 码点计。"
         },
         "expression": {
           "type": "string",
@@ -112,7 +118,8 @@
         "translation": {
           "type": "string",
           "minLength": 1,
-          "description": "可选，不在 required 里。待定：译文由谁生成。省略表示本句不带译文。不另设译文语言字段。"
+          "maxLength": 480,
+          "description": "可选，不在 required 里。待定：译文由谁生成。省略表示本句不带译文。不另设译文语言字段。文档没有字数上限，480 是工程护栏，按 Unicode 码点计。"
         }
       }
     },
@@ -131,7 +138,8 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "description": "玩家可见的选项文本。"
+          "maxLength": 240,
+          "description": "玩家可见的选项文本。文档没有字数上限，240 是工程护栏，按 Unicode 码点计。"
         },
         "intent": {
           "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/IdToken",
@@ -173,15 +181,17 @@
         },
         "evidence_line_ids": {
           "type": "array",
+          "maxItems": 8,
           "items": {
             "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/IdToken"
           },
-          "description": "可选。支撑这条提议的台词 id。方案页提案。schema 不要求这些 id 一定出现在 lines 里。"
+          "description": "可选。支撑这条提议的台词 id，最多 8 个。方案页提案。schema 不要求这些 id 一定出现在 lines 里。文档没有个数上限，这是工程护栏。"
         },
         "evidence": {
           "type": "string",
           "minLength": 1,
-          "description": "提议这条事件的依据。不是玩家可见文本。"
+          "maxLength": 800,
+          "description": "提议这条事件的依据。不是玩家可见文本。文档没有字数上限，800 是工程护栏，按 Unicode 码点计。"
         }
       }
     },
@@ -227,14 +237,16 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "description": "笔记正文。不是玩家可见台词。"
+          "maxLength": 800,
+          "description": "笔记正文。不是玩家可见台词。文档没有字数上限，800 是工程护栏，按 Unicode 码点计。"
         },
         "entities": {
           "type": "array",
+          "maxItems": 12,
           "items": {
             "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/IdToken"
           },
-          "description": "涉及的实体 id。可以是空数组。"
+          "description": "涉及的实体 id，最多 12 个。可以是空数组。文档没有个数上限，这是工程护栏。"
         },
         "confidence": {
           "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/UnitInterval",

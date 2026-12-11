@@ -39,10 +39,11 @@
     },
     "observations": {
       "type": "array",
+      "maxItems": 16,
       "items": {
         "$ref": "#/$defs/TurnAnalysisObservation"
       },
-      "description": "对玩家输入的语言观察。错误点，以及词汇或语法上被注意到的条目，都放在这里：kind 为 grammar 或 lexical 即词汇/语法相关，descriptor 是条目名。文档没有单独的命中列表，也没有正负极性，v0 不另加字段。可以是空数组。"
+      "description": "对玩家输入的语言观察，最多 16 条。错误点，以及词汇或语法上被注意到的条目，都放在这里：kind 为 grammar 或 lexical 即词汇/语法相关，descriptor 是条目名。文档没有单独的命中列表，也没有正负极性，v0 不另加字段。可以是空数组。文档没有条数上限，这是工程护栏。"
     },
     "level_evidence": {
       "$ref": "#/$defs/TurnAnalysisLevelEvidence"
@@ -71,7 +72,8 @@
         "evidence_span": {
           "type": "string",
           "minLength": 1,
-          "description": "支撑这条观察的玩家原话片段。分析载荷不是玩家界面。"
+          "maxLength": 400,
+          "description": "支撑这条观察的玩家原话片段。分析载荷不是玩家界面。文档没有字数上限，400 是工程护栏，按 Unicode 码点计。"
         },
         "severity": {
           "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/UnitInterval",
