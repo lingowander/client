@@ -6,14 +6,8 @@ import 'package:test/test.dart';
 
 import 'generators.dart';
 
-const LanguagePair absentPure = LanguagePair(
-  source: 'x-none',
-  target: 'x-none',
-);
-const LanguagePair absentLearning = LanguagePair(
-  source: 'x-none',
-  target: 'x-else',
-);
+final LangPair absentPure = LangPair(src: 'xn', tgt: 'xn');
+final LangPair absentLearning = LangPair(src: 'xn', tgt: 'xe');
 
 void main() {
   group('不变量（接到 lingo_core 后仍应成立）', () {
@@ -46,9 +40,9 @@ void main() {
     test('当前工厂返回按标记追加的参考存储', () {
       final store = createLearningProfileStoreUnderTest();
       expect(store, isA<InMemoryLearningProfileStore>());
-      const pair = LanguagePair(source: 'x-a', target: 'x-b');
+      final pair = LangPair(src: 'xa', tgt: 'xb');
       store.apply(
-        const LearningSignal(pair: pair, marker: 'placeholder.marker.1'),
+        LearningSignal(pair: pair, marker: 'placeholder.marker.1'),
       );
       expect(
         store.snapshotFor(pair),
@@ -64,7 +58,7 @@ void checkIsolation(List<LearningSignal> signals) {
     full.apply(signal);
   }
 
-  final pairs = <LanguagePair>{
+  final pairs = <LangPair>{
     absentPure,
     absentLearning,
     for (final signal in signals) signal.pair,

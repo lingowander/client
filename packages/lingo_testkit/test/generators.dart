@@ -5,14 +5,15 @@ import 'package:lingo_testkit/lingo_testkit.dart';
 
 /// 生成器只制造占位事件，不实现发奖或画像规则。
 
-const List<String> placeholderLanguages = <String>['x-a', 'x-b', 'x-c'];
+/// 占位语言代码，符合 schema 的 language_code，不是真实语料。
+const List<String> placeholderLanguages = <String>['xa', 'xb', 'xc'];
 
 final Generator<String> languageGen = Gen.elementOf<String>(
   placeholderLanguages,
 );
 
-final Generator<LanguagePair> languagePairGen = Gen.construct<LanguagePair>(
-  (args) => LanguagePair(source: args[0] as String, target: args[1] as String),
+final Generator<LangPair> languagePairGen = Gen.construct<LangPair>(
+  (args) => LangPair(src: args[0] as String, tgt: args[1] as String),
   <Generator<dynamic>>[languageGen, languageGen],
 );
 
@@ -20,7 +21,7 @@ final Generator<RewardEvent> rewardEventGen = Gen.construct<RewardEvent>(
   (args) => RewardEvent(
     rewardKey: args[0] as String,
     dialogueId: args[1] as String,
-    pair: args[2] as LanguagePair,
+    pair: args[2] as LangPair,
     timestampMs: args[3] as int,
   ),
   <Generator<dynamic>>[
@@ -78,12 +79,10 @@ RewardScenario expandRewardScenario({
   final events = List<RewardEvent>.of(base);
   final head = events.first;
   events.add(head);
-  final switchedTarget = switchTarget == head.pair.target
-      ? 'x-other'
-      : switchTarget;
+  final switchedTarget = switchTarget == head.pair.tgt ? 'xo' : switchTarget;
   events.add(
     head.copyWith(
-      pair: LanguagePair(source: head.pair.source, target: switchedTarget),
+      pair: LangPair(src: head.pair.src, tgt: switchedTarget),
       timestampMs: head.timestampMs + rotateBy,
     ),
   );
@@ -104,7 +103,7 @@ RewardScenario expandRewardScenario({
 final Generator<LearningSignal> learningSignalGen =
     Gen.construct<LearningSignal>(
       (args) => LearningSignal(
-        pair: args[0] as LanguagePair,
+        pair: args[0] as LangPair,
         marker: 'placeholder.marker.${args[1]}',
       ),
       <Generator<dynamic>>[languagePairGen, Gen.interval(0, 999)],
@@ -124,8 +123,8 @@ final class SwitchBackScenario {
     required this.homeSuffix,
   });
 
-  final LanguagePair home;
-  final LanguagePair away;
+  final LangPair home;
+  final LangPair away;
   final List<LearningSignal> homePrefix;
   final List<LearningSignal> awaySignals;
   final List<LearningSignal> pureNoise;
@@ -150,7 +149,7 @@ final Generator<SwitchBackScenario> switchBackGen =
           homePrefix: signalsFor(home, (args[4] as List).cast<int>()),
           awaySignals: signalsFor(away, (args[5] as List).cast<int>()),
           pureNoise: signalsFor(
-            LanguagePair(source: args[6] as String, target: args[6] as String),
+            LangPair(src: args[6] as String, tgt: args[6] as String),
             (args[7] as List).cast<int>(),
           ),
           homeSuffix: signalsFor(home, (args[8] as List).cast<int>()),
@@ -169,22 +168,22 @@ final Generator<SwitchBackScenario> switchBackGen =
       ],
     );
 
-LanguagePair nonPurePair(String source, String target) {
-  if (source != target) {
-    return LanguagePair(source: source, target: target);
+LangPair nonPurePair(String src, String tgt) {
+  if (src != tgt) {
+    return LangPair(src: src, tgt: tgt);
   }
-  return LanguagePair(source: source, target: source == 'x-a' ? 'x-b' : 'x-a');
+  return LangPair(src: src, tgt: src == 'xa' ? 'xb' : 'xa');
 }
 
-LanguagePair differentPair(LanguagePair home, String source, String target) {
-  final candidate = nonPurePair(source, target);
+LangPair differentPair(LangPair home, String src, String tgt) {
+  final candidate = nonPurePair(src, tgt);
   if (candidate != home) {
     return candidate;
   }
-  return LanguagePair(source: home.target, target: home.source);
+  return LangPair(src: home.tgt, tgt: home.src);
 }
 
-List<LearningSignal> signalsFor(LanguagePair pair, List<int> marks) {
+List<LearningSignal> signalsFor(LangPair pair, List<int> marks) {
   return <LearningSignal>[
     for (final mark in marks)
       LearningSignal(pair: pair, marker: 'placeholder.marker.$mark'),

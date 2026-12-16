@@ -12,7 +12,8 @@ import 'reward_ledger.dart';
 /// 属性测试会传入自己生成的时长，不依赖这个默认值。
 const Duration referenceCooldown = Duration(milliseconds: 1000);
 
-/// 已经链上的包。目前二者都只有包名常量，没有奖励账本、画像或协议类型。
+/// 已经链上的包。语言对用 lingo_protocol 的 [LangPair]（`src` / `tgt`）。
+/// 奖励账本和画像仍是本包的参考实现，lingo_core 里还没有对应类型。
 ///
 /// [lingoCoreName] 与 [lingoProtocolName] 被引用，是为了让 workspace 依赖真正参与编译。
 /// 出现可替换的生产类型之前，下面两个工厂继续返回参考实现，不在这里补业务规则。

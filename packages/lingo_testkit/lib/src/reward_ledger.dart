@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-import 'language_pair.dart';
+import 'package:lingo_protocol/lingo_protocol.dart';
 
 /// 一次尝试结算某个 [rewardKey]。
 ///
@@ -16,12 +16,12 @@ final class RewardEvent {
 
   final String rewardKey;
   final String dialogueId;
-  final LanguagePair pair;
+  final LangPair pair;
 
   /// 事件自带的逻辑时间，单位毫秒。实现不应改读墙上时钟。
   final int timestampMs;
 
-  RewardEvent copyWith({int? timestampMs, LanguagePair? pair}) {
+  RewardEvent copyWith({int? timestampMs, LangPair? pair}) {
     return RewardEvent(
       rewardKey: rewardKey,
       dialogueId: dialogueId,
@@ -47,7 +47,7 @@ final class SettlementRecord {
 
   final String rewardKey;
   final String dialogueId;
-  final LanguagePair pair;
+  final LangPair pair;
   final int settledAtMs;
 
   @override
