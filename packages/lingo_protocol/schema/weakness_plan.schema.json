@@ -23,10 +23,11 @@
     },
     "targets": {
       "type": "array",
+      "maxItems": 12,
       "items": {
         "$ref": "#/$defs/WeaknessPlanTarget"
       },
-      "description": "本场要编织的薄弱点。可以是空数组。schema 不强制学习桶非空，也不强制纯游戏桶为空。"
+      "description": "本场要编织的薄弱点，最多 12 条。可以是空数组。schema 不强制学习桶非空，也不强制纯游戏桶为空。文档没有条数上限，这是工程护栏。"
     }
   },
   "$defs": {
@@ -71,18 +72,20 @@
         "scene_ids": {
           "type": "array",
           "minItems": 1,
+          "maxItems": 24,
           "items": {
             "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/SceneId"
           },
-          "description": "允许出现的场景 id，形态为 s_ 加至少四位数字。"
+          "description": "允许出现的场景 id，至少 1 个、最多 24 个，形态为 s_ 加至少四位数字。文档没有个数上限，这是工程护栏。"
         },
         "beat_ids": {
           "type": "array",
           "minItems": 1,
+          "maxItems": 24,
           "items": {
             "$ref": "urn:lingowander:lingo_protocol:v0:common#/$defs/IdToken"
           },
-          "description": "允许出现的节拍 id。"
+          "description": "允许出现的节拍 id，至少 1 个、最多 24 个。文档没有个数上限，这是工程护栏。"
         }
       }
     },

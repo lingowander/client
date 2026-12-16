@@ -21,7 +21,7 @@ final class TurnAnalysisObservation {
     required double severity,
   }) {
     checkIdToken(descriptor, 'descriptor');
-    validateString(evidenceSpan, 'evidenceSpan', minLength: 1);
+    validateString(evidenceSpan, 'evidenceSpan', minLength: 1, maxLength: 400);
     checkUnitInterval(severity, 'severity');
     return TurnAnalysisObservation._(
       kind: kind,
@@ -62,6 +62,7 @@ final class TurnAnalysisObservation {
       'evidence_span',
       path,
       minLength: 1,
+      maxLength: 400,
     );
     final severity = readRequiredNumber(
       jsonMap,
@@ -84,7 +85,7 @@ final class TurnAnalysisObservation {
   /// 观察条目，例如 article_omission。方案页希望使用受控词表，但词表尚未给出，所以 v0 只限制标识形态，不收成枚举。
   final String descriptor;
 
-  /// 支撑这条观察的玩家原话片段。分析载荷不是玩家界面。
+  /// 支撑这条观察的玩家原话片段。分析载荷不是玩家界面。文档没有字数上限，400 是工程护栏，按 Unicode 码点计。
   final String evidenceSpan;
 
   /// 程度。技术方案示例为 0.3。不向玩家展示，schema 也不把它解释成对或错。
@@ -286,6 +287,12 @@ final class TurnAnalysis {
     final frozenObservations = List<TurnAnalysisObservation>.unmodifiable(
       observations,
     );
+    if (frozenObservations.length > 16) {
+      throw LingoProtocolException(
+        path: 'observations',
+        message: '最多允许 16 项，实际有 ${frozenObservations.length} 项。',
+      );
+    }
     if (analysisConfidence != null) {
       checkUnitInterval(analysisConfidence, 'analysisConfidence');
     }
@@ -348,6 +355,7 @@ final class TurnAnalysis {
       path,
       (item, itemPath) =>
           TurnAnalysisObservation.fromJson(item, path: itemPath),
+      maxItems: 16,
     );
     final levelEvidence = readRequiredModel(
       jsonMap,
@@ -396,8 +404,9 @@ final class TurnAnalysis {
   /// 玩家这一回合的沟通意图是否达成。这是沟通结果，不是语言水平分，也不向玩家展示。
   final bool intentSuccess;
 
-  /// 对玩家输入的语言观察。错误点，以及词汇或语法上被注意到的条目，都放在这里：kind 为 grammar 或 lexical
-  /// 即词汇/语法相关，descriptor 是条目名。文档没有单独的命中列表，也没有正负极性，v0 不另加字段。可以是空数组。
+  /// 对玩家输入的语言观察，最多 16 条。错误点，以及词汇或语法上被注意到的条目，都放在这里：kind 为 grammar 或 lexical
+  /// 即词汇/语法相关，descriptor 是条目名。文档没有单独的命中列表，也没有正负极性，v0
+  /// 不另加字段。可以是空数组。文档没有条数上限，这是工程护栏。
   final List<TurnAnalysisObservation> observations;
 
   final TurnAnalysisLevelEvidence levelEvidence;
