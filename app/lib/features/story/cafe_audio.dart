@@ -1,11 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Android playback channel. The host plays a local wav. It does not record.
+/// Shared playback channel. Android uses MediaPlayer. macOS uses
+/// AVAudioPlayer. The host plays a local wav. It does not record.
 const kCafeAudioChannel = 'com.lingowander/cafe_audio';
 
 const kCafeAdvanceAsset = 'assets/audio/cafe_advance.wav';
+
+/// Where [CafeAudio] sends the advance blip.
+enum CafeAudioRoute {
+  /// Android and macOS runners register [kCafeAudioChannel].
+  channel,
+
+  /// Hosts that do not ship a player. The blip is skipped.
+  silent,
+}
+
+CafeAudioRoute cafeAudioRoute({TargetPlatform? platform}) {
+  switch (platform ?? defaultTargetPlatform) {
+    case TargetPlatform.android:
+    case TargetPlatform.macOS:
+      return CafeAudioRoute.channel;
+    case TargetPlatform.fuchsia:
+    case TargetPlatform.iOS:
+    case TargetPlatform.linux:
+    case TargetPlatform.windows:
+      return CafeAudioRoute.silent;
+  }
+}
 
 /// Plays one PCM wav clip. Implementations must not open a microphone.
 abstract class CafeWavPlayer {
@@ -23,10 +47,26 @@ class PlatformCafeWavPlayer implements CafeWavPlayer {
   }
 }
 
+class _SilentCafeWavPlayer implements CafeWavPlayer {
+  const _SilentCafeWavPlayer();
+
+  @override
+  Future<void> playWav(Uint8List wav) async {}
+}
+
+CafeWavPlayer _playerFor(CafeAudioRoute route) {
+  switch (route) {
+    case CafeAudioRoute.channel:
+      return const PlatformCafeWavPlayer();
+    case CafeAudioRoute.silent:
+      return const _SilentCafeWavPlayer();
+  }
+}
+
 /// Offline advance blip. The bytes come from the app asset, not a model.
 class CafeAudio {
-  CafeAudio({CafeWavPlayer? player})
-    : _player = player ?? const PlatformCafeWavPlayer();
+  CafeAudio({CafeWavPlayer? player, CafeAudioRoute? route})
+    : _player = player ?? _playerFor(route ?? cafeAudioRoute());
 
   final CafeWavPlayer _player;
   Uint8List? _wav;
@@ -51,9 +91,10 @@ class CafeAudio {
       if (wav == null || wav.isEmpty) return;
       await _player.playWav(wav);
     } on MissingPluginException {
-      // Desktop tests and hosts that do not ship the Android player.
+      // Android or macOS was expected to play, but this runner has no
+      // player. Dialogue still advances.
     } on PlatformException {
-      // The phone rejected this clip. Dialogue still advances.
+      // The host rejected this clip. Dialogue still advances.
     }
   }
 }
