@@ -6,7 +6,7 @@
 
 ## English summary
 
-Lingowander (语遇) is a Chinese-first, visual-novel style language-learning game built around AI scenario dialogue. This repository is the GPL-3.0 client. The Flutter app lives in `app/`. The pure-Dart package `packages/lingo_core` runs a text turn loop. API and model-output contracts live in `packages/lingo_protocol`. A separate private server repository (Go) will host the official model gateway, metering, sync, and accounts. The app UI is still a placeholder. The cafe-opening CLI defaults to an offline mock and does not call a model vendor.
+Lingowander (语遇) is a Chinese-first, visual-novel style language-learning game built around AI scenario dialogue. This repository is the GPL-3.0 client. The Flutter app lives in `app/`. The pure-Dart package `packages/lingo_core` runs a text turn loop. API and model-output contracts live in `packages/lingo_protocol`. A separate private server repository (Go) will host the official model gateway, metering, sync, and accounts. The app UI is still a placeholder. The cafe-opening CLI defaults to an offline mock and does not call a model vendor. Debug builds also accept cafe input on `127.0.0.1`; release builds do not listen. Drive the scene through that channel, then judge the picture from a screenshot.
 
 ## 仓库布局
 
@@ -91,6 +91,52 @@ dart run lingo_core:lingo replay logs/cafe-opening.jsonl
 ```bash
 dart run lingo_core:lingo rerun logs/cafe-opening.jsonl --log logs/cafe-opening-rerun.jsonl
 ```
+
+## 调试输入（仅 debug 构建）
+
+macOS 调试包在本机环回地址上接收测试脚本的输入，交给和界面相同的处理：点选、打字后发送、输入选项序号后发送、按住 mock 语音、再开一局。Debug 构建才会监听。Release 构建不调用这段启动代码，Release 沙盒也没有 `com.apple.security.network.server`。Profile 不监听。
+
+返回值只说明这次输入有没有交到那些控件上，不包含对白、选项或场面是否结束。调用返回之后，截图看游戏画面。
+
+默认是 `POST http://127.0.0.1:8765/input`。写 `127.0.0.1`，不要写 `localhost`（可能走到 IPv6；若系统允许，调试包也会听 `::1` 的同一端口）。端口用环境变量 `LINGOWANDER_DEBUG_PORT` 覆盖，`0` 表示由系统分配。进程在调试控制台打印实际地址。若写得出临时目录，同一地址也会出现在 `$TMPDIR/lingowander-cafe-debug.json`（可用 `LINGOWANDER_DEBUG_FILE` 指定路径）。沙盒若拒绝写文件，用控制台里的地址。
+
+等画面已经打开再发。上一条返回后再发下一条。返回后再截图。
+
+```bash
+curl -s -X POST http://127.0.0.1:8765/input \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"choice","index":1}'
+
+curl -s -X POST http://127.0.0.1:8765/input \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"choice","id":"c1"}'
+
+curl -s -X POST http://127.0.0.1:8765/input \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"type","text":"Thanks."}'
+
+curl -s -X POST http://127.0.0.1:8765/input \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"number","n":1}'
+
+curl -s -X POST http://127.0.0.1:8765/input \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"voice"}'
+
+curl -s -X POST http://127.0.0.1:8765/input \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"restart"}'
+```
+
+| action | 字段 | 交给哪个控件 |
+| --- | --- | --- |
+| `choice` | `index`（从 1 起）、`id`、`text` 至少一个。同时给出时优先 `id`，然后 `index`，然后 `text` | 点当前那一颗选项按钮 |
+| `type` | `text` | 写入输入框，再按发送。普通句子走这里 |
+| `number` | `n`（也接受 `number`） | 把这个序号写进输入框，再按发送。和亲手输入 `1` 再发送是同一条路 |
+| `voice` | 无 | 按下再松开「按住说话（mock）」 |
+| `restart` | 无 | 「再开一局」。场面进行中、且当前没有回合在跑时，也可以重置 |
+
+成功时 HTTP 200，正文是 `{"ok":true,"action":"choice"}` 这种确认。场面还没打开、正在回合中、没有这个选项、或空输入时，HTTP 409，`ok` 为 false，并带 `error`。正文不是场面描述。看画面用截图。
 
 ## 配套服务端
 
