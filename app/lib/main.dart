@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'features/story/cafe_audio.dart';
 import 'features/story/cafe_chrome.dart';
-import 'features/story/cafe_opening_page.dart';
+import 'features/story/opening_gate.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +32,7 @@ class LingowanderApp extends StatelessWidget {
         brightness: Brightness.dark,
         visualDensity: VisualDensity.compact,
       ),
-      home: CafeOpeningPage(audio: audio),
+      home: OpeningGate(audio: audio),
     );
   }
 }
