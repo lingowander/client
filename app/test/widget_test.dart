@@ -363,6 +363,10 @@ Future<void> _open(WidgetTester tester, {CafeAudio? audio}) async {
   // A fresh key so each test mounts a new session. pumpWidget reuses State
   // when the root widget type and key stay the same.
   await tester.pumpWidget(LingowanderApp(key: UniqueKey(), audio: audio));
+  await tester.pump();
+  final confirm = find.byKey(const Key('skeleton-confirm'));
+  expect(confirm, findsOneWidget);
+  await tester.tap(confirm);
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
