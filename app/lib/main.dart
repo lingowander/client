@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'features/input/mock_mic_permission.dart';
 import 'features/story/cafe_audio.dart';
 import 'features/story/cafe_chrome.dart';
 import 'features/story/cafe_opening_page.dart';
@@ -16,9 +17,10 @@ void main() {
 
 /// Offline cafe opening. No account, no model vendor.
 class LingowanderApp extends StatelessWidget {
-  const LingowanderApp({super.key, this.audio});
+  const LingowanderApp({super.key, this.audio, this.micPermission});
 
   final CafeAudio? audio;
+  final MockMicPermission? micPermission;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class LingowanderApp extends StatelessWidget {
         brightness: Brightness.dark,
         visualDensity: VisualDensity.compact,
       ),
-      home: CafeOpeningPage(audio: audio),
+      home: CafeOpeningPage(audio: audio, micPermission: micPermission),
     );
   }
 }
