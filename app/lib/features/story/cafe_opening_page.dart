@@ -7,6 +7,7 @@ import 'package:lingo_core/lingo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../input/mock_mic.dart';
+import '../input/mock_mic_permission.dart';
 import 'cafe_audio.dart';
 import 'cafe_bundle.dart';
 import 'cafe_chrome.dart';
@@ -25,10 +26,11 @@ const _dialogueColor = Color(0xB4101820);
 /// Full-screen cafe opening. The picture fills the window. Dialogue, the
 /// three inputs, and the local blip sit on top of it.
 class CafeOpeningPage extends StatefulWidget {
-  const CafeOpeningPage({super.key, this.mic, this.audio});
+  const CafeOpeningPage({super.key, this.mic, this.audio, this.micPermission});
 
   final MockMic? mic;
   final CafeAudio? audio;
+  final MockMicPermission? micPermission;
 
   @override
   State<CafeOpeningPage> createState() => _CafeOpeningPageState();
@@ -39,6 +41,10 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   final FocusNode _focus = FocusNode();
   late final MockMic _mic = widget.mic ?? MockMic();
   late final CafeAudio _audio = widget.audio ?? CafeAudio();
+  late final MockMicPermission _micPermission =
+      widget.micPermission ?? const MockMicPermission();
+
+  bool get _micGranted => _micPermission.granted;
 
   CafeSession? _session;
   PlayedTurn? _turn;
@@ -231,7 +237,9 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   }
 
   Future<void> _voiceDown() async {
-    if (_holding || _busy || _resolved || _turn == null) return;
+    if (!_micGranted || _holding || _busy || _resolved || _turn == null) {
+      return;
+    }
     _holding = true;
     await _mic.down();
     if (!_holding || !mounted) return;
@@ -239,7 +247,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   }
 
   void _voiceUp() {
-    if (!_holding) return;
+    if (!_micGranted || !_holding) return;
     _holding = false;
     final turn = _turn;
     if (turn == null) return;
@@ -462,12 +470,14 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                     padding: const EdgeInsets.only(top: 8, right: 8),
                     child: Listener(
                       key: const Key('cafe-voice'),
-                      onPointerDown: (_) => _voiceDown(),
-                      onPointerUp: (_) => _voiceUp(),
-                      onPointerCancel: (_) => _voiceUp(),
+                      onPointerDown: _micGranted ? (_) => _voiceDown() : null,
+                      onPointerUp: _micGranted ? (_) => _voiceUp() : null,
+                      onPointerCancel: _micGranted ? (_) => _voiceUp() : null,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: _holding
+                          color: !_micGranted
+                              ? const Color(0xFF3A4548)
+                              : _holding
                               ? const Color(0xFF8C3A3A)
                               : const Color(0xFF245C66),
                           borderRadius: const BorderRadius.all(
@@ -477,7 +487,13 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                         child: SizedBox(
                           height: 44,
                           child: Center(
-                            child: Text(_holding ? '松开送出' : '按住说话（mock）'),
+                            child: Text(
+                              !_micGranted
+                                  ? '按住说话（已停用）'
+                                  : _holding
+                                  ? '松开送出'
+                                  : '按住说话（mock）',
+                            ),
                           ),
                         ),
                       ),
@@ -486,9 +502,13 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4, right: 8),
                     child: Text(
-                      _voiceStatus ?? '语音不使用麦克风，也不做识别。松开后送出一段 mock 文本。',
+                      !_micGranted
+                          ? kMockMicDeniedNote
+                          : _voiceStatus ?? '语音不使用麦克风，也不做识别。松开后送出一段 mock 文本。',
                       key: Key(
-                        _voiceStatus == null
+                        !_micGranted
+                            ? 'cafe-mic-denied'
+                            : _voiceStatus == null
                             ? 'cafe-voice-note'
                             : 'cafe-voice-status',
                       ),
