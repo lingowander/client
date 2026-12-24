@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:lingo_core/lingo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../input/mock_mic.dart';
+import 'cafe_audio.dart';
 import 'cafe_bundle.dart';
+import 'cafe_chrome.dart';
 
 const _knownExpressions = <String>{
   'neutral',
@@ -17,14 +20,15 @@ const _knownExpressions = <String>{
   'troubled',
 };
 
-/// Phone screen for the mock cafe opening.
-///
-/// Turns come from [CafeSession]. Typing, choice buttons, and the mock
-/// hold-to-talk control all call [CafeSession.submit].
+const _dialogueColor = Color(0xB4101820);
+
+/// Full-screen cafe opening. The picture fills the window. Dialogue, the
+/// three inputs, and the local blip sit on top of it.
 class CafeOpeningPage extends StatefulWidget {
-  const CafeOpeningPage({super.key, this.mic});
+  const CafeOpeningPage({super.key, this.mic, this.audio});
 
   final MockMic? mic;
+  final CafeAudio? audio;
 
   @override
   State<CafeOpeningPage> createState() => _CafeOpeningPageState();
@@ -34,9 +38,11 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode();
   late final MockMic _mic = widget.mic ?? MockMic();
+  late final CafeAudio _audio = widget.audio ?? CafeAudio();
 
   CafeSession? _session;
   PlayedTurn? _turn;
+  PlayedTurn? _cued;
   final List<PlayedTurn> _history = [];
   var _busy = false;
   var _resolved = false;
@@ -48,6 +54,8 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(applyCafeChrome());
+    unawaited(_audio.load());
     _boot();
   }
 
@@ -84,6 +92,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         _busy = false;
         _voiceStatus = null;
       });
+      _cue(opening);
     } catch (error) {
       if (id != _bootId || !mounted) return;
       setState(() => _error = '$error');
@@ -98,6 +107,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     if (!mounted) return;
     setState(() {
       _turn = null;
+      _cued = null;
       _history.clear();
       _resolved = false;
       _error = null;
@@ -106,6 +116,12 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       _holding = false;
     });
     await _boot();
+  }
+
+  void _cue(PlayedTurn turn) {
+    if (identical(_cued, turn)) return;
+    _cued = turn;
+    unawaited(_audio.playAdvance());
   }
 
   List<_Line> _lines(PlayedTurn turn) {
@@ -190,6 +206,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         _resolved = played.resolved;
         _busy = false;
       });
+      _cue(played);
       if (played.resolved) await session.finish('resolved');
     } catch (error) {
       if (!mounted) return;
@@ -243,20 +260,43 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   Widget build(BuildContext context) {
     final turn = _turn;
     return Scaffold(
+      backgroundColor: const Color(0xFF000000),
       resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(flex: 2, child: _stage(turn)),
-            Expanded(
-              flex: 3,
-              child: ColoredBox(
-                color: const Color(0xF0101820),
-                child: turn == null ? _pending() : _panel(turn),
-              ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          _stage(turn),
+          SafeArea(
+            child: Stack(
+              children: [
+                const Positioned(
+                  left: 12,
+                  top: 8,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: _dialogueColor,
+                      borderRadius: BorderRadius.all(Radius.circular(8)),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Text('星猫咖馆', key: Key('cafe-place')),
+                    ),
+                  ),
+                ),
+                if (turn == null)
+                  Center(child: _pending())
+                else
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: _dialogue(turn),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -264,6 +304,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   Widget _stage(PlayedTurn? turn) {
     final expression = turn == null ? 'smile' : _spriteExpression(turn);
     return Stack(
+      key: const Key('cafe-stage'),
       fit: StackFit.expand,
       children: [
         Image.asset(
@@ -273,25 +314,14 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
           filterQuality: FilterQuality.medium,
         ),
         Align(
-          alignment: const Alignment(0, 0.9),
-          child: Image.asset(
-            'assets/placeholder/mika_$expression.png',
-            key: const Key('cafe-sprite'),
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
-          ),
-        ),
-        const Positioned(
-          left: 12,
-          top: 12,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color(0xCC101820),
-              borderRadius: BorderRadius.all(Radius.circular(8)),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Text('星猫咖馆', key: Key('cafe-place')),
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            heightFactor: 0.98,
+            child: Image.asset(
+              'assets/placeholder/mika_$expression.png',
+              key: const Key('cafe-sprite'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
             ),
           ),
         ),
@@ -306,161 +336,194 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         child: Text(_error!, key: const Key('cafe-error')),
       );
     }
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircularProgressIndicator(key: Key('cafe-loading')),
-          SizedBox(height: 12),
-          Text('正在开场…'),
-        ],
-      ),
-    );
-  }
-
-  Widget _panel(PlayedTurn turn) {
-    final choices = _choices(turn);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return const Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: ListView(
-            key: const Key('cafe-log'),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            children: [for (final beat in _history) ..._beatTiles(beat)],
-          ),
-        ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(_error!, key: const Key('cafe-error')),
-          ),
-        if (_resolved)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('这一场到这里。', key: Key('cafe-done')),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  key: const Key('cafe-restart'),
-                  onPressed: _restart,
-                  child: const Text('再开一局'),
-                ),
-              ],
-            ),
-          )
-        else ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              '建议：${_modeLabel(turn)}。打字、选字、按住说话都可以。',
-              key: const Key('cafe-mode'),
-            ),
-          ),
-          if (choices.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final choice in choices)
-                    OutlinedButton(
-                      key: Key('cafe-choice-${choice.id}'),
-                      onPressed: _busy ? null : () => _submit(choice.text),
-                      child: Text(choice.text),
-                    ),
-                ],
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('cafe-field'),
-                    controller: _controller,
-                    focusNode: _focus,
-                    enabled: !_busy,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _sendTyped(),
-                    decoration: const InputDecoration(
-                      hintText: '打字，或输入选项序号',
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  key: const Key('cafe-send'),
-                  onPressed: _busy ? null : _sendTyped,
-                  child: const Text('发送'),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: Listener(
-              key: const Key('cafe-voice'),
-              onPointerDown: (_) => _voiceDown(),
-              onPointerUp: (_) => _voiceUp(),
-              onPointerCancel: (_) => _voiceUp(),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: _holding
-                      ? const Color(0xFF8C3A3A)
-                      : const Color(0xFF245C66),
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
-                ),
-                child: SizedBox(
-                  height: 48,
-                  child: Center(child: Text(_holding ? '松开送出' : '按住说话（mock）')),
-                ),
-              ),
-            ),
-          ),
-          if (_voiceStatus != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                _voiceStatus!,
-                key: const Key('cafe-voice-status'),
-                style: const TextStyle(fontSize: 12),
-              ),
-            )
-          else
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                '语音不使用麦克风，也不做识别。松开后送出一段 mock 文本。',
-                key: Key('cafe-voice-note'),
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-        ],
+        CircularProgressIndicator(key: Key('cafe-loading')),
+        SizedBox(height: 12),
+        Text('正在开场…'),
       ],
     );
   }
 
-  List<Widget> _beatTiles(PlayedTurn beat) {
+  Widget _dialogue(PlayedTurn turn) {
+    final choices = _choices(turn);
+    final latest = _history.isEmpty ? null : _history.last;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.58,
+        ),
+        child: Material(
+          key: const Key('cafe-dialogue'),
+          color: _dialogueColor,
+          elevation: 0,
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            key: const Key('cafe-log'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Mika',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      key: const Key('cafe-sound'),
+                      onPressed: () => unawaited(_audio.playAdvance()),
+                      child: const Text('播放提示音'),
+                    ),
+                  ],
+                ),
+                for (final beat in _history)
+                  ..._beatTiles(beat, latest: identical(beat, latest)),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(_error!, key: const Key('cafe-error')),
+                  ),
+                if (_resolved) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('这一场到这里。', key: Key('cafe-done')),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton(
+                      key: const Key('cafe-restart'),
+                      onPressed: _restart,
+                      child: const Text('再开一局'),
+                    ),
+                  ),
+                ] else ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '建议：${_modeLabel(turn)}。打字、选字、按住说话都可以。',
+                      key: const Key('cafe-mode'),
+                    ),
+                  ),
+                  if (choices.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final choice in choices)
+                            OutlinedButton(
+                              key: Key('cafe-choice-${choice.id}'),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _submit(choice.text),
+                              child: Text(choice.text),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('cafe-field'),
+                            controller: _controller,
+                            focusNode: _focus,
+                            enabled: !_busy,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _sendTyped(),
+                            decoration: const InputDecoration(
+                              hintText: '打字，或输入选项序号',
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          key: const Key('cafe-send'),
+                          onPressed: _busy ? null : _sendTyped,
+                          child: const Text('发送'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 8),
+                    child: Listener(
+                      key: const Key('cafe-voice'),
+                      onPointerDown: (_) => _voiceDown(),
+                      onPointerUp: (_) => _voiceUp(),
+                      onPointerCancel: (_) => _voiceUp(),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _holding
+                              ? const Color(0xFF8C3A3A)
+                              : const Color(0xFF245C66),
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(8),
+                          ),
+                        ),
+                        child: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: Text(_holding ? '松开送出' : '按住说话（mock）'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, right: 8),
+                    child: Text(
+                      _voiceStatus ?? '语音不使用麦克风，也不做识别。松开后送出一段 mock 文本。',
+                      key: Key(
+                        _voiceStatus == null
+                            ? 'cafe-voice-note'
+                            : 'cafe-voice-status',
+                      ),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _beatTiles(PlayedTurn beat, {required bool latest}) {
+    final style = TextStyle(
+      fontSize: latest ? 18 : 14,
+      height: 1.35,
+      color: latest ? const Color(0xFFF7F1E6) : const Color(0xFFC9D0D4),
+    );
     final tiles = <Widget>[];
     if (beat.playerInput.isNotEmpty) {
       tiles.add(
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text('你：${beat.playerInput}'),
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text('你：${beat.playerInput}', style: style),
         ),
       );
     }
     for (final line in _lines(beat)) {
       tiles.add(
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text('Mika：${line.text}'),
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text('Mika：${line.text}', style: style),
         ),
       );
     }

@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'features/story/cafe_audio.dart';
+import 'features/story/cafe_chrome.dart';
 import 'features/story/cafe_opening_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(applyCafeChrome());
   runApp(const LingowanderApp());
 }
 
 /// Offline cafe opening. No account, no model vendor.
 class LingowanderApp extends StatelessWidget {
-  const LingowanderApp({super.key});
+  const LingowanderApp({super.key, this.audio});
+
+  final CafeAudio? audio;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +32,7 @@ class LingowanderApp extends StatelessWidget {
         brightness: Brightness.dark,
         visualDensity: VisualDensity.compact,
       ),
-      home: const CafeOpeningPage(),
+      home: CafeOpeningPage(audio: audio),
     );
   }
 }
