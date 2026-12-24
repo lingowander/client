@@ -8,7 +8,7 @@
 
 ## 和现有包的对接
 
-`lingo_core` 与 `lingo_protocol` 目前各自只导出一个包名常量，没有奖励账本、语言对画像，也没有 `turn_output` 之类的契约类型。本包依赖它们，让 workspace 解析和编译真正经过这两个库。`linkedPlaceholderPackages` 引用这两个常量。
+语言对用 `lingo_protocol` 的 `LangPair`，字段是 `src` 与 `tgt`，语言代码走 schema 的 `language_code`。奖励账本和语言对画像仍是本包的参考实现。`lingo_core` 里还没有这两类生产类型。`linkedPlaceholderPackages` 仍然引用两个包名常量，让 workspace 依赖真正参与编译。
 
 工厂仍然返回参考实现。等生产类型出现，只改 `lib/src/wiring.dart` 里的两个函数。不要把发奖条件或薄弱点计算写进参考实现。
 
@@ -31,8 +31,8 @@
 
 `LearningProfileStore` 是语言对画像的快照接口：
 
-- `apply` 只允许影响信号自己的（源语言，目标语言）
-- `snapshotFor` 在没有该桶、或该桶是纯游戏（源语言等于目标语言）时返回 `null`
+- `apply` 只允许影响信号自己的（`src`，`tgt`）
+- `snapshotFor` 在没有该桶、或该桶是纯游戏（`src` 等于 `tgt`）时返回 `null`
 - 切走再切回来，原桶快照等于“只重放该桶自己的信号”得到的快照
 - 纯游戏信号不创建档案，也不改变其他桶
 - 参考实现把占位 `marker` 按到达顺序放进快照。这不是薄弱点模型
