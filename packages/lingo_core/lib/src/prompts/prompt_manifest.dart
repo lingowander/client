@@ -30,7 +30,23 @@ class PromptManifest {
 
   static PromptManifest load(Directory directory) {
     final manifestFile = File(_child(directory.path, 'manifest.json'));
-    final decoded = jsonDecode(manifestFile.readAsStringSync());
+    return parse(
+      manifestSource: manifestFile.readAsStringSync(),
+      readSource: (relativePath) {
+        return File(_child(directory.path, relativePath)).readAsStringSync();
+      },
+      pathOf: (relativePath) => _child(directory.path, relativePath),
+    );
+  }
+
+  /// Builds a manifest from text the app already loaded (asset bundle).
+  /// [readSource] is keyed by the manifest's relative `path`.
+  static PromptManifest parse({
+    required String manifestSource,
+    required String Function(String relativePath) readSource,
+    String Function(String relativePath)? pathOf,
+  }) {
+    final decoded = jsonDecode(manifestSource);
     if (decoded is! Map<String, dynamic>) {
       throw FormatException('prompt manifest is not an object');
     }
@@ -53,13 +69,13 @@ class PromptManifest {
           relativePath is! String) {
         throw FormatException('prompt manifest entry is incomplete');
       }
-      final file = File(_child(directory.path, relativePath));
-      final parsed = _parseTemplate(file.readAsStringSync(), file.path);
+      final path = pathOf?.call(relativePath) ?? relativePath;
+      final parsed = _parseTemplate(readSource(relativePath), path);
       if (parsed.promptId != promptId ||
           parsed.promptVersion != promptVersion ||
           parsed.taskType.wire != taskType) {
         throw FormatException(
-          '${file.path} header does not match the manifest '
+          '$path header does not match the manifest '
           '($promptId $promptVersion $taskType)',
         );
       }

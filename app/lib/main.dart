@@ -1,27 +1,38 @@
-import 'package:lingo_core/lingo_core.dart';
-import 'package:lingo_protocol/lingo_protocol.dart';
+// SPDX-License-Identifier: GPL-3.0-only
+
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'features/story/cafe_audio.dart';
+import 'features/story/cafe_chrome.dart';
+import 'features/story/cafe_opening_page.dart';
+
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  unawaited(applyCafeChrome());
   runApp(const LingowanderApp());
 }
 
-/// Placeholder home. Feature screens are not implemented yet.
+/// Offline cafe opening. No account, no model vendor.
 class LingowanderApp extends StatelessWidget {
-  const LingowanderApp({super.key});
+  const LingowanderApp({super.key, this.audio});
+
+  final CafeAudio? audio;
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       title: '语遇',
-      home: Scaffold(
-        body: Center(
-          child: Text(
-            '语遇 Lingowander\n客户端骨架\n$lingoCoreName · $lingoProtocolName',
-            textAlign: TextAlign.center,
-          ),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF245C66),
+          brightness: Brightness.dark,
         ),
+        brightness: Brightness.dark,
+        visualDensity: VisualDensity.compact,
       ),
+      home: CafeOpeningPage(audio: audio),
     );
   }
 }

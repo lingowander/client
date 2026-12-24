@@ -6,16 +6,28 @@ Dart 类型由 `tool/generate_types.py` 从 `schema/` 生成，放在 `lib/src/g
 
 JSON Schema draft 2020-12 的 v0 放在 `schema/`。`validate.py` 和它的 Python 依赖只在开发时用来校验样例，不进入客户端运行时，也不是这个 Dart 包的依赖。Dart 包没有新增运行时依赖。
 
-Python 校验测试在 `tests/`，Dart 测试在 `test/`。两个目录只差一个字母：`dart test` 只跑 `test/`，`validate.py` 只跑 schema 样例，`tests/` 是这条 Python 检查的入口。
+Python 校验测试在 `python_tests/`，Dart 测试在 `test/`。`dart test` 只跑 `test/`。`validate.py` 校验 schema 样例，`python_tests/` 是这条 Python 检查的入口。
 
 `lines[].expression` 的六值枚举，以及「译文由谁生成」，都还是提案。评审通过前，客户端和服务端都不要把它们硬编码进业务逻辑。
 
-## 遗留问题
+## 长度上限
 
-下面两项已约定延后，这次不改：
+文档没有这些上限。下面是工程护栏，避免模型输出把数组或正文撑得过大。现有合法样例和咖馆 mock 都短于这些上限，所以没有改样例正文。`schema_version` 仍是 0：已发布的合法样例继续合法。
 
-- 生成类型或做服务端校验之前，再给 `lines`、`choices`、`targets` 等数组加 `maxItems`，给 `text`、`translation`、`evidence` 等文本加 `maxLength`。文档没有这些上限。
-- 给 Python 的 `tests/` 改名，避免和 Dart 的 `test/` 只差一个字母。改名之前，`dart test` 仍只跑 `test/`。
+| 位置 | 上限 |
+| --- | --- |
+| `lines` | 8 |
+| `lines[].text`、`lines[].translation` | 480 |
+| `choices` | 6 |
+| `choices[].text` | 240 |
+| `proposed_events`、`memory_notes`、`evidence_line_ids` | 8 |
+| `image_requests` | 6 |
+| `evidence`、`memory_notes[].text` | 800 |
+| `observations` | 16 |
+| `evidence_span` | 400 |
+| `targets` | 12 |
+| `scene_ids`、`beat_ids` | 24 |
+| `entities` | 12 |
 
 三份载荷各自带 `$id` 和整数 `schema_version`。共享定义在 `common`，载荷用 `$ref` 引用。对象都写了 `additionalProperties: false`，JSON 字段名是 snake_case。`$def` 名字用 PascalCase，给代码生成用：common 不加前缀，例如 `LangPair`、`PromptId`、`PromptVersion`、`SchemaName`；每份契约自己的 `$def` 加契约前缀，例如 `TurnOutputLine`、`TurnOutputMeta`、`TurnAnalysisObservation`、`WeaknessPlanCooldown`。没有使用 `oneOf`、`anyOf` 或 `allOf`。
 
@@ -31,7 +43,7 @@ Python 校验测试在 `tests/`，Dart 测试在 `test/`。两个目录只差一
 | `examples/<契约>/valid_*.json` | 应当通过的样例。每份契约至少两个。 |
 | `examples/<契约>/invalid_*.json` | 应当被拒绝的样例。每份契约至少一个，并写明预期的错误路径。 |
 | `validate.py` | 校验全部样例，并检查对齐约定。只在开发时运行。 |
-| `tests/` | 调用 `validate.py` 的 Python 测试。不是 Dart 的 `test/`。 |
+| `python_tests/` | 调用 `validate.py` 的 Python 测试。不是 Dart 的 `test/`。 |
 | `constraints.txt` | Python 校验依赖的精确版本，含传递依赖。 |
 
 `turn_output` 的两个合法样例都是「咖馆开局」：中文母语的学习者在这一场说英语，NPC 是 `npc_mika`。样例是虚构对白，不是真实用户数据。
@@ -50,7 +62,7 @@ python3 packages/lingo_protocol/validate.py
 同一套检查也可以这样跑：
 
 ```bash
-python3 -m unittest packages/lingo_protocol/tests/test_examples.py
+python3 -m unittest packages/lingo_protocol/python_tests/test_examples.py
 ```
 
 ## 已对齐的约定
@@ -137,7 +149,7 @@ python3 -m unittest packages/lingo_protocol/tests/test_examples.py
 
 ## 生成 Dart 与 Go 类型
 
-这里只建议工具，本目录里的 Dart 库仍是占位，没有生成代码。生成前把 `schema/` 下的四个文件一起交给生成器，让它按 `$id` 解析引用。如果某个生成器不会跨文件解析 URN，先把 `$ref` 打成单文件再生成，例如用 `@apidevtools/json-schema-ref-parser`。生成前还要补上前面说的 `maxItems` 和 `maxLength`。
+这里只建议工具。本目录的 Dart 类型由 `tool/generate_types.py` 从 schema 生成。生成前把 `schema/` 下的四个文件一起交给生成器，让它按 `$id` 解析引用。如果某个生成器不会跨文件解析 URN，先把 `$ref` 打成单文件再生成，例如用 `@apidevtools/json-schema-ref-parser`。
 
 - Go 结构体：[atombender/go-jsonschema](https://github.com/atombender/go-jsonschema) 或 [omissis/go-jsonschema](https://github.com/omissis/go-jsonschema)。
 - Go 校验：[santhosh-tekuri/jsonschema](https://github.com/santhosh-tekuri/jsonschema) 的 v6 支持 draft 2020-12。技术方案只写了「jsonschema 库」，具体库还没定，这是建议。

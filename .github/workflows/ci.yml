@@ -98,6 +98,9 @@ jobs:
     name: build android and linux
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -128,6 +131,13 @@ jobs:
             -e 's/ReservedCodeCacheSize=512m/ReservedCodeCacheSize=256m/' \
             android/gradle.properties
           flutter build apk --debug
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-debug-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
 
       - name: Build Linux debug bundle
         working-directory: app
