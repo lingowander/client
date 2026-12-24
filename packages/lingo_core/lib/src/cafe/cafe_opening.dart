@@ -380,6 +380,16 @@ class CafeScript {
     }
   }
 
+  /// `turn_analysis.evidence_span` 的 maxLength。按 Unicode 码点计，与 schema 校验相同。
+  static const _evidenceSpanMaxRunes = 400;
+
+  /// 观察只摘原话片段。整句仍写在日志的 player_input 里，不放进 evidence_span。
+  String _evidenceSpan(String input) {
+    final runes = input.runes;
+    if (runes.length <= _evidenceSpanMaxRunes) return input;
+    return String.fromCharCodes(runes.take(_evidenceSpanMaxRunes));
+  }
+
   Map<String, dynamic> _analysis(ChatRequest request) {
     final input = request.playerInput;
     final observations = <Map<String, dynamic>>[];
@@ -387,7 +397,7 @@ class CafeScript {
       observations.add({
         'kind': 'lexical',
         'descriptor': 'heard_phrase',
-        'evidence_span': input,
+        'evidence_span': _evidenceSpan(input),
         'severity': 0.2,
       });
     }
