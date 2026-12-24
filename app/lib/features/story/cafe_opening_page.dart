@@ -7,6 +7,7 @@ import 'package:lingo_core/lingo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../input/mock_mic.dart';
+import '../save_sync/cafe_save.dart';
 import 'cafe_audio.dart';
 import 'cafe_bundle.dart';
 import 'cafe_chrome.dart';
@@ -25,10 +26,11 @@ const _dialogueColor = Color(0xB4101820);
 /// Full-screen cafe opening. The picture fills the window. Dialogue, the
 /// three inputs, and the local blip sit on top of it.
 class CafeOpeningPage extends StatefulWidget {
-  const CafeOpeningPage({super.key, this.mic, this.audio});
+  const CafeOpeningPage({super.key, this.mic, this.audio, this.saveStore});
 
   final MockMic? mic;
   final CafeAudio? audio;
+  final CafeSaveStore? saveStore;
 
   @override
   State<CafeOpeningPage> createState() => _CafeOpeningPageState();
@@ -39,6 +41,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   final FocusNode _focus = FocusNode();
   late final MockMic _mic = widget.mic ?? MockMic();
   late final CafeAudio _audio = widget.audio ?? CafeAudio();
+  late final CafeSaveStore _saves = widget.saveStore ?? defaultCafeSaveStore();
 
   CafeSession? _session;
   PlayedTurn? _turn;
@@ -71,31 +74,108 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   Future<void> _boot() async {
     final id = ++_bootId;
     try {
-      final session = await openMockCafe();
+      final restored = await _restore(id);
+      if (id != _bootId || !mounted) return;
+      if (restored) return;
+      await _startFresh(id);
+    } catch (error) {
+      if (id != _bootId || !mounted) return;
+      setState(() => _error = '$error');
+    }
+  }
+
+  /// Replays a recognized save. A bad save returns false so [_startFresh] runs.
+  Future<bool> _restore(int id) async {
+    CafeOpeningSave? save;
+    try {
+      save = await _saves.load();
+    } catch (_) {
+      save = null;
+    }
+    if (save == null) return false;
+
+    CafeSession? session;
+    try {
+      session = await openMockCafe();
       if (id != _bootId || !mounted) {
         await session.close();
-        return;
+        return true;
       }
-      final opening = await session.open();
+      final history = <PlayedTurn>[];
+      var played = await session.open();
+      history.add(played);
+      for (final input in save.playerInputs) {
+        if (played.resolved) {
+          await session.close();
+          return false;
+        }
+        played = await session.submit(input);
+        history.add(played);
+      }
+      if (!cafeSaveMatchesHistory(save, history)) {
+        await session.close();
+        return false;
+      }
       if (id != _bootId || !mounted) {
-        await session.finish('incomplete');
-        return;
+        if (played.resolved) {
+          await session.finish('resolved');
+        } else {
+          await session.finish('incomplete');
+        }
+        return true;
       }
+      if (played.resolved) await session.finish('resolved');
       setState(() {
         _session = session;
-        _turn = opening;
+        _turn = played;
+        _cued = played;
         _history
           ..clear()
-          ..add(opening);
-        _resolved = opening.resolved;
+          ..addAll(history);
+        _resolved = played.resolved;
         _error = null;
         _busy = false;
         _voiceStatus = null;
       });
-      _cue(opening);
-    } catch (error) {
-      if (id != _bootId || !mounted) return;
-      setState(() => _error = '$error');
+      return true;
+    } catch (_) {
+      await session?.close();
+      return false;
+    }
+  }
+
+  Future<void> _startFresh(int id) async {
+    final session = await openMockCafe();
+    if (id != _bootId || !mounted) {
+      await session.close();
+      return;
+    }
+    final opening = await session.open();
+    if (id != _bootId || !mounted) {
+      await session.finish('incomplete');
+      return;
+    }
+    setState(() {
+      _session = session;
+      _turn = opening;
+      _history
+        ..clear()
+        ..add(opening);
+      _resolved = opening.resolved;
+      _error = null;
+      _busy = false;
+      _voiceStatus = null;
+    });
+    _cue(opening);
+    await _persist();
+  }
+
+  Future<void> _persist() async {
+    if (_history.isEmpty) return;
+    try {
+      await _saves.save(CafeOpeningSave.fromHistory(_history));
+    } catch (_) {
+      // Local progress is best-effort. The scene keeps going.
     }
   }
 
@@ -104,6 +184,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     _session = null;
     _bootId++;
     await old?.close();
+    await _saves.clear();
     if (!mounted) return;
     setState(() {
       _turn = null;
@@ -207,6 +288,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         _busy = false;
       });
       _cue(played);
+      await _persist();
       if (played.resolved) await session.finish('resolved');
     } catch (error) {
       if (!mounted) return;

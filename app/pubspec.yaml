@@ -15,6 +15,7 @@ dependencies:
     path: ../packages/lingo_core
   lingo_protocol:
     path: ../packages/lingo_protocol
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
