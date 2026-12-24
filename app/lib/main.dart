@@ -2,15 +2,22 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'features/story/cafe_audio.dart';
 import 'features/story/cafe_chrome.dart';
+import 'features/story/cafe_debug_control.dart';
 import 'features/story/cafe_opening_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   unawaited(applyCafeChrome());
+  // Debug only. Release and profile do not listen. The reply is an
+  // acknowledgement that input was delivered; screenshot the window to see it.
+  if (kDebugMode) {
+    unawaited(startCafeDebugControl());
+  }
   runApp(const LingowanderApp());
 }
 
