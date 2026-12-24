@@ -70,19 +70,48 @@ void main() {
     await _until(tester, find.byKey(const Key('cafe-done')));
   });
 
-  testWidgets('mock hold-to-talk submits a transcript and advances', (
+  testWidgets('mock hold-to-talk fills the field and does not advance', (
     tester,
   ) async {
     await _open(tester);
-    final voice = find.byKey(const Key('cafe-voice'));
-    await tester.ensureVisible(voice);
-    final gesture = await tester.startGesture(tester.getCenter(voice));
-    await tester.pump(const Duration(milliseconds: 40));
-    await gesture.up();
+    await _holdTalk(tester);
+    expect(_fieldText(tester), 'An iced latte, please.');
+    expect(
+      find.textContaining('Morning. The window seat is free'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Do you want anything else'), findsNothing);
+    expect(find.textContaining('你：'), findsNothing);
+    expect(find.textContaining('mock 识别'), findsOneWidget);
+    expect(find.byKey(const Key('cafe-voice-status')), findsOneWidget);
+  });
+
+  testWidgets('edited mock transcript advances only after send', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _holdTalk(tester);
+    expect(_fieldText(tester), 'An iced latte, please.');
+    expect(find.textContaining('Do you want anything else'), findsNothing);
+
+    await _type(tester, 'What do you recommend?');
+    await _until(tester, find.textContaining('Do you want anything else'));
+    expect(find.textContaining('你：What do you recommend?'), findsOneWidget);
+    expect(find.textContaining('你：An iced latte, please.'), findsNothing);
+  });
+
+  testWidgets('unedited mock transcript advances after send', (tester) async {
+    await _open(tester);
+    await _holdTalk(tester);
+    expect(_fieldText(tester), 'An iced latte, please.');
+    expect(find.textContaining('Do you want anything else'), findsNothing);
+
+    final send = find.byKey(const Key('cafe-send'));
+    await tester.ensureVisible(send);
+    await tester.tap(send);
     await _until(tester, find.textContaining('Do you want anything else'));
     expect(find.textContaining('你：An iced latte, please.'), findsOneWidget);
     expect(find.textContaining('mock 识别'), findsOneWidget);
-    expect(find.byKey(const Key('cafe-voice-status')), findsOneWidget);
   });
 
   testWidgets('the stage uses the cafe placeholder art', (tester) async {
@@ -373,6 +402,22 @@ Future<void> _type(WidgetTester tester, String text) async {
   final send = find.byKey(const Key('cafe-send'));
   await tester.ensureVisible(send);
   await tester.tap(send);
+}
+
+Future<void> _holdTalk(WidgetTester tester) async {
+  final voice = find.byKey(const Key('cafe-voice'));
+  await tester.ensureVisible(voice);
+  final gesture = await tester.startGesture(tester.getCenter(voice));
+  await tester.pump(const Duration(milliseconds: 40));
+  await gesture.up();
+  await tester.pump();
+}
+
+String _fieldText(WidgetTester tester) {
+  return tester
+      .widget<TextField>(find.byKey(const Key('cafe-field')))
+      .controller!
+      .text;
 }
 
 class _ClipPlayer implements CafeWavPlayer {
