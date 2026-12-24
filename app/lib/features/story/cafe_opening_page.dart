@@ -248,12 +248,13 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     setState(() {
       _voiceStatus = 'mock 识别 ${pcm.length} 字节：$transcript';
     });
-    _controller.value = const TextEditingValue(
-      text: '',
-      selection: TextSelection.collapsed(offset: 0),
+    // Recognition stays in the field so the player can edit it before send.
+    _controller.value = TextEditingValue(
+      text: transcript,
+      selection: TextSelection.collapsed(offset: transcript.length),
       composing: TextRange.empty,
     );
-    _submit(transcript);
+    _focus.requestFocus();
   }
 
   @override
@@ -477,7 +478,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                         child: SizedBox(
                           height: 44,
                           child: Center(
-                            child: Text(_holding ? '松开送出' : '按住说话（mock）'),
+                            child: Text(_holding ? '松开填入' : '按住说话（mock）'),
                           ),
                         ),
                       ),
@@ -486,7 +487,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4, right: 8),
                     child: Text(
-                      _voiceStatus ?? '语音不使用麦克风，也不做识别。松开后送出一段 mock 文本。',
+                      _voiceStatus ?? '语音不使用麦克风，也不做识别。松开后把 mock 文本填进输入框，改完再发送。',
                       key: Key(
                         _voiceStatus == null
                             ? 'cafe-voice-note'
