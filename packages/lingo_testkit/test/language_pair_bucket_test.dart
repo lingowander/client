@@ -41,9 +41,7 @@ void main() {
       final store = createLearningProfileStoreUnderTest();
       expect(store, isA<InMemoryLearningProfileStore>());
       final pair = LangPair(src: 'xa', tgt: 'xb');
-      store.apply(
-        LearningSignal(pair: pair, marker: 'placeholder.marker.1'),
-      );
+      store.apply(LearningSignal(pair: pair, marker: 'placeholder.marker.1'));
       expect(
         store.snapshotFor(pair),
         ProfileSnapshot(const <String>['placeholder.marker.1']),
