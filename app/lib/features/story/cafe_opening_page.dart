@@ -48,6 +48,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   var _resolved = false;
   var _holding = false;
   var _bootId = 0;
+  var _visualsVisible = true;
   String? _error;
   String? _voiceStatus;
 
@@ -269,21 +270,28 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
           SafeArea(
             child: Stack(
               children: [
-                const Positioned(
+                Positioned(
                   left: 12,
                   top: 8,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: _dialogueColor,
-                      borderRadius: BorderRadius.all(Radius.circular(8)),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _dialogueColor,
+                          borderRadius: BorderRadius.all(Radius.circular(8)),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Text('星猫咖馆', key: Key('cafe-place')),
+                        ),
                       ),
-                      child: Text('星猫咖馆', key: Key('cafe-place')),
-                    ),
+                      const SizedBox(width: 8),
+                      _visualsToggle(),
+                    ],
                   ),
                 ),
                 if (turn == null)
@@ -301,7 +309,31 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     );
   }
 
+  Widget _visualsToggle() {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: _dialogueColor,
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      child: TextButton(
+        key: const Key('cafe-visuals-toggle'),
+        onPressed: () => setState(() => _visualsVisible = !_visualsVisible),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: const Color(0xFFF7F1E6),
+        ),
+        child: Text(_visualsVisible ? '关闭画面' : '打开画面'),
+      ),
+    );
+  }
+
   Widget _stage(PlayedTurn? turn) {
+    if (!_visualsVisible) {
+      return const ColoredBox(key: Key('cafe-stage'), color: Color(0xFF000000));
+    }
     final expression = turn == null ? 'smile' : _spriteExpression(turn);
     return Stack(
       key: const Key('cafe-stage'),
