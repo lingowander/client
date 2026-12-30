@@ -22,6 +22,19 @@ const _knownExpressions = <String>{
 
 const _dialogueColor = Color(0xB4101820);
 
+/// How cafe dialogue shows an existing `translation`. The default is hold,
+/// matching the narrative note that the default tier is long-press.
+enum CafeTranslationMode {
+  /// Show every line that already has a translation, under the original.
+  always,
+
+  /// Hide translations.
+  off,
+
+  /// Hide translations until the player long-presses that line.
+  hold,
+}
+
 /// Full-screen cafe opening. The picture fills the window. Dialogue, the
 /// three inputs, and the local blip sit on top of it.
 class CafeOpeningPage extends StatefulWidget {
@@ -48,6 +61,8 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   var _resolved = false;
   var _holding = false;
   var _bootId = 0;
+  var _translationMode = CafeTranslationMode.hold;
+  String? _heldLineKey;
   String? _error;
   String? _voiceStatus;
 
@@ -114,6 +129,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       _busy = false;
       _voiceStatus = null;
       _holding = false;
+      _heldLineKey = null;
     });
     await _boot();
   }
@@ -133,12 +149,16 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       final text = line['text'];
       if (text is! String || text.isEmpty) continue;
       final expression = line['expression'];
+      final translation = line['translation'];
+      final lineId = line['line_id'];
       lines.add(
         _Line(
           expression is String && _knownExpressions.contains(expression)
               ? expression
               : 'neutral',
           text,
+          lineId is String ? lineId : '',
+          translation is String && translation.isNotEmpty ? translation : null,
         ),
       );
     }
@@ -205,6 +225,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         _history.add(played);
         _resolved = played.resolved;
         _busy = false;
+        _heldLineKey = null;
       });
       _cue(played);
       if (played.resolved) await session.finish('resolved');
@@ -286,6 +307,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                     ),
                   ),
                 ),
+                Positioned(right: 12, top: 8, child: _translationModeBar()),
                 if (turn == null)
                   Center(child: _pending())
                 else
@@ -384,8 +406,12 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                     ),
                   ],
                 ),
-                for (final beat in _history)
-                  ..._beatTiles(beat, latest: identical(beat, latest)),
+                for (var i = 0; i < _history.length; i++)
+                  ..._beatTiles(
+                    _history[i],
+                    beatIndex: i,
+                    latest: identical(_history[i], latest),
+                  ),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -504,11 +530,86 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     );
   }
 
-  List<Widget> _beatTiles(PlayedTurn beat, {required bool latest}) {
+  Widget _translationModeBar() {
+    return DecoratedBox(
+      key: const Key('cafe-translation-mode'),
+      decoration: const BoxDecoration(
+        color: _dialogueColor,
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6),
+              child: Text('译文', style: TextStyle(fontSize: 12)),
+            ),
+            _translationModeChip(
+              CafeTranslationMode.always,
+              '常开',
+              const Key('cafe-translation-always'),
+            ),
+            _translationModeChip(
+              CafeTranslationMode.off,
+              '不开',
+              const Key('cafe-translation-off'),
+            ),
+            _translationModeChip(
+              CafeTranslationMode.hold,
+              '长按',
+              const Key('cafe-translation-hold'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _translationModeChip(CafeTranslationMode mode, String label, Key key) {
+    final selected = _translationMode == mode;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: TextButton(
+        key: key,
+        onPressed: () {
+          setState(() {
+            _translationMode = mode;
+            _heldLineKey = null;
+          });
+        },
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: selected
+              ? const Color(0xFFF7F1E6)
+              : const Color(0xFFC9D0D4),
+          backgroundColor: selected
+              ? const Color(0xFF245C66)
+              : const Color(0x00000000),
+        ),
+        child: Text(label, style: const TextStyle(fontSize: 12)),
+      ),
+    );
+  }
+
+  List<Widget> _beatTiles(
+    PlayedTurn beat, {
+    required int beatIndex,
+    required bool latest,
+  }) {
     final style = TextStyle(
       fontSize: latest ? 18 : 14,
       height: 1.35,
       color: latest ? const Color(0xFFF7F1E6) : const Color(0xFFC9D0D4),
+    );
+    final translationStyle = TextStyle(
+      fontSize: latest ? 14 : 12,
+      height: 1.35,
+      color: latest ? const Color(0xFFD7CBB8) : const Color(0xFFA8B0B4),
     );
     final tiles = <Widget>[];
     if (beat.playerInput.isNotEmpty) {
@@ -519,23 +620,74 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         ),
       );
     }
-    for (final line in _lines(beat)) {
+    final lines = _lines(beat);
+    for (var lineIndex = 0; lineIndex < lines.length; lineIndex++) {
       tiles.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Text('Mika：${line.text}', style: style),
+        _dialogueLine(
+          lines[lineIndex],
+          beatIndex: beatIndex,
+          lineIndex: lineIndex,
+          style: style,
+          translationStyle: translationStyle,
         ),
       );
     }
     return tiles;
   }
+
+  Widget _dialogueLine(
+    _Line line, {
+    required int beatIndex,
+    required int lineIndex,
+    required TextStyle style,
+    required TextStyle translationStyle,
+  }) {
+    final lineKey = '$beatIndex-$lineIndex-${line.lineId}';
+    final translation = line.translation;
+    final showTranslation =
+        translation != null &&
+        (_translationMode == CafeTranslationMode.always ||
+            (_translationMode == CafeTranslationMode.hold &&
+                _heldLineKey == lineKey));
+    final body = Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        key: Key('cafe-line-$lineKey'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Mika：${line.text}', style: style),
+          if (showTranslation)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                translation,
+                key: Key('cafe-line-translation-$lineKey'),
+                style: translationStyle,
+              ),
+            ),
+        ],
+      ),
+    );
+    if (translation == null || _translationMode != CafeTranslationMode.hold) {
+      return body;
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPressStart: (_) => setState(() => _heldLineKey = lineKey),
+      onLongPressEnd: (_) => setState(() => _heldLineKey = null),
+      onLongPressCancel: () => setState(() => _heldLineKey = null),
+      child: body,
+    );
+  }
 }
 
 class _Line {
-  const _Line(this.expression, this.text);
+  const _Line(this.expression, this.text, this.lineId, this.translation);
 
   final String expression;
   final String text;
+  final String lineId;
+  final String? translation;
 }
 
 class _Choice {
