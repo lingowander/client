@@ -3,6 +3,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingowander/features/save_sync/cafe_save.dart';
 import 'package:lingowander/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -124,7 +125,9 @@ Future<void> _open(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(LingowanderApp(key: UniqueKey()));
+  await tester.pumpWidget(
+    LingowanderApp(key: UniqueKey(), saveStore: MemoryCafeSaveStore()),
+  );
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
