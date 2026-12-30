@@ -10,6 +10,7 @@ import 'features/save_sync/cafe_save.dart';
 import 'features/story/cafe_audio.dart';
 import 'features/story/cafe_chrome.dart';
 import 'features/story/cafe_debug_control.dart';
+import 'features/story/cafe_memoir.dart';
 import 'features/story/opening_gate.dart';
 
 void main() {
@@ -30,11 +31,13 @@ class LingowanderApp extends StatelessWidget {
     this.audio,
     this.saveStore,
     this.micPermission,
+    this.language,
   });
 
   final CafeAudio? audio;
   final CafeSaveStore? saveStore;
   final MockMicPermission? micPermission;
+  final CafeCurrentLanguage? language;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +55,7 @@ class LingowanderApp extends StatelessWidget {
         audio: audio,
         saveStore: saveStore,
         micPermission: micPermission,
+        language: language,
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../input/mock_mic_permission.dart';
 import '../save_sync/cafe_save.dart';
 import 'cafe_audio.dart';
+import 'cafe_memoir.dart';
 import 'cafe_opening_page.dart';
 import 'opening_skeleton_page.dart';
 
@@ -22,11 +23,13 @@ class OpeningGate extends StatefulWidget {
     this.audio,
     this.saveStore,
     this.micPermission,
+    this.language,
   });
 
   final CafeAudio? audio;
   final CafeSaveStore? saveStore;
   final MockMicPermission? micPermission;
+  final CafeCurrentLanguage? language;
 
   @override
   State<OpeningGate> createState() => _OpeningGateState();
@@ -75,6 +78,7 @@ class _OpeningGateState extends State<OpeningGate> {
       audio: widget.audio,
       saveStore: widget.saveStore,
       micPermission: widget.micPermission,
+      language: widget.language,
     );
   }
 }
