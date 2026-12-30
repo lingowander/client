@@ -3,6 +3,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lingowander/features/input/mock_mic_permission.dart';
+import 'package:lingowander/features/save_sync/cafe_save.dart';
 import 'package:lingowander/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,13 +25,26 @@ void main() {
     expect(find.byKey(const Key('cafe-mic-denied')), findsNothing);
     expect(find.text(kMockMicDeniedNote), findsNothing);
     expect(find.text('按住说话（mock）'), findsOneWidget);
-    expect(find.text('语音不使用麦克风，也不做识别。松开后送出一段 mock 文本。'), findsOneWidget);
+    expect(
+      find.text('语音不使用麦克风，也不做识别。松开后把 mock 文本填进输入框，改完再发送。'),
+      findsOneWidget,
+    );
 
     final voice = tester.widget<Listener>(find.byKey(const Key('cafe-voice')));
     expect(voice.onPointerDown, isNotNull);
     expect(voice.onPointerUp, isNotNull);
 
     await _holdTalk(tester);
+    expect(_fieldText(tester), 'An iced latte, please.');
+    expect(
+      find.textContaining('Morning. The window seat is free'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Do you want anything else'), findsNothing);
+    expect(find.textContaining('你：'), findsNothing);
+    expect(find.textContaining('mock 识别'), findsOneWidget);
+
+    await _send(tester);
     await _until(tester, find.textContaining('Do you want anything else'));
     expect(find.textContaining('你：An iced latte, please.'), findsOneWidget);
     expect(find.textContaining('mock 识别'), findsOneWidget);
@@ -113,8 +127,14 @@ Future<void> _open(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
-    LingowanderApp(key: UniqueKey(), micPermission: micPermission),
+    LingowanderApp(
+      key: UniqueKey(),
+      micPermission: micPermission,
+      saveStore: MemoryCafeSaveStore(),
+    ),
   );
+  await _until(tester, find.byKey(const Key('skeleton-confirm')));
+  await tester.tap(find.byKey(const Key('skeleton-confirm')));
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
@@ -127,13 +147,24 @@ Future<void> _holdTalk(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> _send(WidgetTester tester) async {
+  final send = find.byKey(const Key('cafe-send'));
+  await tester.ensureVisible(send);
+  await tester.tap(send);
+}
+
 Future<void> _type(WidgetTester tester, String text) async {
   final field = find.byKey(const Key('cafe-field'));
   await tester.ensureVisible(field);
   await tester.enterText(field, text);
-  final send = find.byKey(const Key('cafe-send'));
-  await tester.ensureVisible(send);
-  await tester.tap(send);
+  await _send(tester);
+}
+
+String _fieldText(WidgetTester tester) {
+  return tester
+      .widget<TextField>(find.byKey(const Key('cafe-field')))
+      .controller!
+      .text;
 }
 
 Future<void> _until(WidgetTester tester, Finder finder) async {
