@@ -213,6 +213,8 @@ Future<void> _open(WidgetTester tester, CafeSaveStore store) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(LingowanderApp(key: UniqueKey(), saveStore: store));
+  await _until(tester, find.byKey(const Key('skeleton-confirm')));
+  await tester.tap(find.byKey(const Key('skeleton-confirm')));
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
