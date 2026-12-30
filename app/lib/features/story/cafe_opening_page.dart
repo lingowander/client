@@ -11,6 +11,7 @@ import '../save_sync/cafe_save.dart';
 import 'cafe_audio.dart';
 import 'cafe_bundle.dart';
 import 'cafe_chrome.dart';
+import 'cafe_memoir.dart';
 
 const _knownExpressions = <String>{
   'neutral',
@@ -39,11 +40,18 @@ enum CafeTranslationMode {
 /// Full-screen cafe opening. The picture fills the window. Dialogue, the
 /// three inputs, and the local blip sit on top of it.
 class CafeOpeningPage extends StatefulWidget {
-  const CafeOpeningPage({super.key, this.mic, this.audio, this.saveStore});
+  const CafeOpeningPage({
+    super.key,
+    this.mic,
+    this.audio,
+    this.saveStore,
+    this.language,
+  });
 
   final MockMic? mic;
   final CafeAudio? audio;
   final CafeSaveStore? saveStore;
+  final CafeCurrentLanguage? language;
 
   @override
   State<CafeOpeningPage> createState() => _CafeOpeningPageState();
@@ -55,6 +63,9 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   late final MockMic _mic = widget.mic ?? MockMic();
   late final CafeAudio _audio = widget.audio ?? CafeAudio();
   late final CafeSaveStore _saves = widget.saveStore ?? defaultCafeSaveStore();
+  late final CafeCurrentLanguage _language =
+      widget.language ?? CafeCurrentLanguage();
+  final CafeMemoirLog _memoir = CafeMemoirLog();
 
   CafeSession? _session;
   PlayedTurn? _turn;
@@ -65,6 +76,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   var _holding = false;
   var _bootId = 0;
   var _visualsVisible = true;
+  var _memoirOpen = false;
   var _translationMode = CafeTranslationMode.hold;
   String? _heldLineKey;
   String? _error;
@@ -148,6 +160,10 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         _history
           ..clear()
           ..addAll(history);
+        // Memoir is not in the save. Rebuild once from the restored beats so
+        // redisplayed dialogue is not appended onto leftover entries.
+        _rebuildMemoir(history);
+        _memoirOpen = false;
         _resolved = played.resolved;
         _error = null;
         _busy = false;
@@ -177,6 +193,9 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       _history
         ..clear()
         ..add(opening);
+      _memoir.clear();
+      _recordBeat(opening, beatIndex: 0);
+      _memoirOpen = false;
       _resolved = opening.resolved;
       _error = null;
       _busy = false;
@@ -206,6 +225,8 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       _turn = null;
       _cued = null;
       _history.clear();
+      _memoir.clear();
+      _memoirOpen = false;
       _resolved = false;
       _error = null;
       _busy = false;
@@ -220,6 +241,26 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     if (identical(_cued, turn)) return;
     _cued = turn;
     unawaited(_audio.playAdvance());
+  }
+
+  String get _currentLang => _language.code;
+
+  void _recordBeat(PlayedTurn beat, {required int beatIndex}) {
+    _memoir.recordBeat(
+      momentId: 'b$beatIndex',
+      originalLang: _currentLang,
+      playerInput: beat.playerInput,
+      lineTexts: [for (final line in _lines(beat)) line.text],
+    );
+  }
+
+  /// Restored progress redisplays old dialogue. Memoir is not persisted, so
+  /// this rebuilds the in-memory log from those beats instead of appending.
+  void _rebuildMemoir(List<PlayedTurn> history) {
+    _memoir.clear();
+    for (var i = 0; i < history.length; i++) {
+      _recordBeat(history[i], beatIndex: i);
+    }
   }
 
   List<_Line> _lines(PlayedTurn turn) {
@@ -305,6 +346,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       setState(() {
         _turn = played;
         _history.add(played);
+        _recordBeat(played, beatIndex: _history.length - 1);
         _resolved = played.resolved;
         _busy = false;
         _heldLineKey = null;
@@ -399,6 +441,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                   ),
                 ),
                 Positioned(right: 12, top: 8, child: _translationModeBar()),
+                Positioned(left: 12, top: 48, child: _memoirButton()),
                 if (turn == null)
                   Center(child: _pending())
                 else
@@ -406,10 +449,115 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                     alignment: Alignment.bottomCenter,
                     child: _dialogue(turn),
                   ),
+                if (_memoirOpen) _memoirPanel(),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _memoirButton() {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: _dialogueColor,
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      child: TextButton(
+        key: const Key('cafe-memoir'),
+        onPressed: () => setState(() => _memoirOpen = true),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: const Color(0xFFF7F1E6),
+        ),
+        child: const Text('回忆录'),
+      ),
+    );
+  }
+
+  Widget _memoirPanel() {
+    final entries = _memoir.entries;
+    return Material(
+      key: const Key('cafe-memoir-panel'),
+      color: const Color(0xCC000000),
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 360),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Material(
+                color: const Color(0xF2101820),
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              '回忆录',
+                              key: Key('cafe-memoir-title'),
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const Key('cafe-memoir-close'),
+                            onPressed: () =>
+                                setState(() => _memoirOpen = false),
+                            child: const Text('返回'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        key: const Key('cafe-memoir-list'),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var index = 0; index < entries.length; index++)
+                              Padding(
+                                key: Key('cafe-memoir-entry-$index'),
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entries[index].displayText,
+                                      key: Key('cafe-memoir-text-$index'),
+                                    ),
+                                    Text(
+                                      entries[index].originalLang,
+                                      key: Key('cafe-memoir-lang-$index'),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFFA8B0B4),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
