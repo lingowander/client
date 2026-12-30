@@ -128,6 +128,8 @@ Future<void> _open(WidgetTester tester) async {
   await tester.pumpWidget(
     LingowanderApp(key: UniqueKey(), saveStore: MemoryCafeSaveStore()),
   );
+  await _until(tester, find.byKey(const Key('skeleton-confirm')));
+  await tester.tap(find.byKey(const Key('skeleton-confirm')));
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 

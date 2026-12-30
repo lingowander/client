@@ -5,6 +5,32 @@ import 'package:lingo_core/lingo_core.dart';
 /// Default original language for the mock cafe opening (`zh→en` target).
 const kCafeDefaultOriginalLang = CafeSession.pairTgt;
 
+/// Language of text that was actually shown.
+///
+/// Prefer the payload `lang` for that line. If it is missing, use the script
+/// of the displayed string. A tag-only change that does not alter the shown
+/// text is not treated as the original language.
+String cafeDisplayedOriginalLang(
+  String text, {
+  String? declaredLang,
+  String? fallbackLang,
+}) {
+  final declared = declaredLang?.trim();
+  if (declared != null && declared.isNotEmpty) return declared;
+  if (_containsHan(text)) return CafeSession.pairSrc;
+  if (text.trim().isNotEmpty) return kCafeDefaultOriginalLang;
+  final fallback = fallbackLang?.trim();
+  if (fallback != null && fallback.isNotEmpty) return fallback;
+  return kCafeDefaultOriginalLang;
+}
+
+bool _containsHan(String text) {
+  for (final rune in text.runes) {
+    if (rune >= 0x4E00 && rune <= 0x9FFF) return true;
+  }
+  return false;
+}
+
 /// Who spoke a memoir line. Display prefixes match the dialogue panel.
 enum MemoirSpeaker { player, mika }
 
@@ -36,8 +62,16 @@ class MemoirEntry {
   }
 }
 
-/// In-memory current language. Tests mutate [code] to stand in for a later
-/// language switch. This is not the F05 settings screen.
+/// One displayed line and the language of that shown text.
+class MemoirShownLine {
+  const MemoirShownLine({required this.text, required this.lang});
+
+  final String text;
+  final String lang;
+}
+
+/// In-memory current language. Tests may inject this object. Memoir
+/// [originalLang] follows the displayed text, not a tag-only mutation.
 class CafeCurrentLanguage {
   CafeCurrentLanguage([this.code = kCafeDefaultOriginalLang]);
 
@@ -60,14 +94,28 @@ class CafeMemoirLog {
     required String originalLang,
     required String playerInput,
     required List<String> lineTexts,
+    String? playerLang,
+    List<MemoirShownLine>? lines,
   }) {
     if (playerInput.isNotEmpty) {
       _append(
         momentId: momentId,
-        originalLang: originalLang,
+        originalLang: playerLang ?? originalLang,
         originalText: playerInput,
         speaker: MemoirSpeaker.player,
       );
+    }
+    if (lines != null) {
+      for (final line in lines) {
+        if (line.text.isEmpty) continue;
+        _append(
+          momentId: momentId,
+          originalLang: line.lang,
+          originalText: line.text,
+          speaker: MemoirSpeaker.mika,
+        );
+      }
+      return;
     }
     for (final text in lineTexts) {
       if (text.isEmpty) continue;

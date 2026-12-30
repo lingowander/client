@@ -50,6 +50,16 @@ void main() {
     expect(log.entries[2].displayText, 'Mika：$_latte');
   });
 
+  test(
+    'displayed text language ignores a tag that does not change the text',
+    () {
+      expect(cafeDisplayedOriginalLang(_remembered, declaredLang: 'en'), 'en');
+      expect(cafeDisplayedOriginalLang(_remembered, fallbackLang: 'zh'), 'en');
+      expect(cafeDisplayedOriginalLang('冰拿铁，不加糖。', fallbackLang: 'en'), 'zh');
+      expect(cafeDisplayedOriginalLang('冰拿铁，不加糖。', declaredLang: 'zh'), 'zh');
+    },
+  );
+
   testWidgets(
     'memoir lists shown dialogue and player input in order with language',
     (tester) async {
@@ -76,7 +86,25 @@ void main() {
   );
 
   testWidgets(
-    'changing language leaves old memoir entries unchanged and tags new ones',
+    'memoir original_lang matches the language of the displayed text',
+    (tester) async {
+      await _open(tester);
+      await _advanceOpening(tester);
+
+      expect(find.textContaining(_remembered), findsOneWidget);
+      expect(find.textContaining('冰拿铁'), findsNothing);
+
+      await _openMemoir(tester);
+      expect(_memoirTexts(tester), contains('Mika：$_remembered'));
+      expect(_memoirLangs(tester), everyElement('en'));
+      for (final lang in _memoirLangs(tester)) {
+        expect(lang, 'en');
+      }
+    },
+  );
+
+  testWidgets(
+    'changing a language tag does not rewrite old entries or retag English text',
     (tester) async {
       final language = CafeCurrentLanguage('en');
       await _open(tester, language: language);
@@ -96,6 +124,9 @@ void main() {
       await tester.tap(find.byKey(const Key('cafe-choice-c1')));
       await _until(tester, find.textContaining('Iced latte, no sugar'));
 
+      expect(find.textContaining(_remembered), findsOneWidget);
+      expect(find.textContaining('冰拿铁'), findsNothing);
+
       await _openMemoir(tester);
       expect(_memoirTexts(tester).take(oldTexts.length), oldTexts);
       expect(_memoirLangs(tester).take(oldLangs.length), oldLangs);
@@ -104,7 +135,10 @@ void main() {
         'Mika：$_remembered',
         'Mika：$_poster',
       ]);
-      expect(_memoirLangs(tester).skip(oldLangs.length), everyElement('zh'));
+      // The tag mutation did not change the shown dialogue, so new entries
+      // keep the language of the English text that was actually displayed.
+      expect(_memoirLangs(tester).skip(oldLangs.length), everyElement('en'));
+      expect(_memoirLangs(tester), everyElement('en'));
     },
   );
 
@@ -165,6 +199,7 @@ Future<void> _open(
       language: language,
     ),
   );
+  await _confirmDefaultCardIfShown(tester);
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
@@ -177,6 +212,20 @@ Future<void> _reopen(WidgetTester tester, CafeSaveStore store) async {
     if (find.byKey(const Key('cafe-dialogue')).evaluate().isNotEmpty) return;
   }
   fail('重建后没有回到咖馆对白');
+}
+
+Future<void> _confirmDefaultCardIfShown(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (find.byKey(const Key('cafe-dialogue')).evaluate().isNotEmpty) return;
+    final confirm = find.byKey(const Key('skeleton-confirm'));
+    if (confirm.evaluate().isNotEmpty) {
+      await tester.tap(confirm);
+      await tester.pump();
+      return;
+    }
+  }
+  fail('启动后既没有默认主角卡，也没有咖馆对白');
 }
 
 Future<void> _advanceOpening(WidgetTester tester) async {
