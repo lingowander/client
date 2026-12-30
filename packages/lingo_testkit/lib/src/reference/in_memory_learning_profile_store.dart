@@ -8,7 +8,7 @@ import '../learning_profile_store.dart';
 /// 每个非纯游戏语言对一条列表，只追加发给该对的占位标记。
 /// 不计算薄弱点、不衰减、不生成学习计划。
 final class InMemoryLearningProfileStore implements LearningProfileStore {
-  final Map<LanguagePair, List<String>> _markers = {};
+  final Map<LangPair, List<String>> _markers = {};
 
   @override
   void apply(LearningSignal signal) {
@@ -19,7 +19,7 @@ final class InMemoryLearningProfileStore implements LearningProfileStore {
   }
 
   @override
-  ProfileSnapshot? snapshotFor(LanguagePair pair) {
+  ProfileSnapshot? snapshotFor(LangPair pair) {
     final markers = _markers[pair];
     if (markers == null) {
       return null;

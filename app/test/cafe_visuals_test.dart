@@ -81,6 +81,24 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(voice));
     await tester.pump(const Duration(milliseconds: 40));
     await gesture.up();
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('cafe-field')))
+          .controller!
+          .text,
+      'An iced latte, please.',
+    );
+    expect(
+      find.textContaining('Morning. The window seat is free'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Do you want anything else'), findsNothing);
+    expect(find.textContaining('你：'), findsNothing);
+
+    final send = find.byKey(const Key('cafe-send'));
+    await tester.ensureVisible(send);
+    await tester.tap(send);
     await _until(tester, find.textContaining('Do you want anything else'));
     expect(find.textContaining('你：An iced latte, please.'), findsOneWidget);
     expect(find.textContaining('mock 识别'), findsOneWidget);
