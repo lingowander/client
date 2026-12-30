@@ -16,6 +16,7 @@ const _nextZhPure = 'mock 纯游戏：冰拿铁。还要别的吗？';
 const _openingZhPure = 'mock 纯游戏：早上好。靠窗的位子空着';
 const _nextEnPure = 'mock: An iced latte. Do you want anything else with it?';
 const _openingEnPure = 'mock: Morning. The window seat is free';
+const _rememberedZh = 'mock：冰拿铁，不加糖';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -133,6 +134,57 @@ void main() {
     expect(find.textContaining(_openingZhPure), findsOneWidget);
     expect(find.textContaining(_openingEnPure), findsNothing);
   });
+
+  testWidgets(
+    'switching later in the same scene keeps shown dialogue and applies on the next submit',
+    (tester) async {
+      await _open(tester);
+      await _tapKey(tester, const Key('cafe-choice-c1'));
+      await _waitIdle(tester);
+      await _until(tester, find.textContaining(_nextEn));
+
+      await _openSettings(tester);
+      await _tapKey(tester, const Key('settings-pair-en-zh'));
+      await _tapKey(tester, const Key('settings-close'));
+
+      expect(find.textContaining(_openingEn), findsOneWidget);
+      expect(find.textContaining(_nextEn), findsOneWidget);
+      expect(find.textContaining(_nextZh), findsNothing);
+      expect(find.text('No sugar, please.'), findsOneWidget);
+
+      await _tapKey(tester, const Key('cafe-choice-c1'));
+      await _waitIdle(tester);
+      await _until(tester, find.textContaining(_rememberedZh));
+      expect(find.textContaining(_openingEn), findsOneWidget);
+      expect(find.textContaining(_nextEn), findsOneWidget);
+      expect(find.textContaining(_rememberedEn), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'switching after 这一场到这里 keeps shown dialogue and applies on 再开一局',
+    (tester) async {
+      await _open(tester);
+      await _finishScene(tester);
+      expect(find.text('这一场到这里。'), findsOneWidget);
+      expect(find.byKey(const Key('cafe-settings')), findsOneWidget);
+      expect(find.textContaining(_closingEn), findsOneWidget);
+
+      await _openSettings(tester);
+      await _tapKey(tester, const Key('settings-pair-en-zh'));
+      await _tapKey(tester, const Key('settings-close'));
+
+      expect(find.textContaining(_openingEn), findsOneWidget);
+      expect(find.textContaining(_closingEn), findsOneWidget);
+      expect(find.textContaining(_openingZh), findsNothing);
+      expect(find.text('这一场到这里。'), findsOneWidget);
+
+      await _tapKey(tester, const Key('cafe-restart'));
+      await _until(tester, find.textContaining(_openingZh));
+      expect(find.textContaining(_openingEn), findsNothing);
+      expect(find.text('mock：请给我一杯冰拿铁。'), findsOneWidget);
+    },
+  );
 }
 
 Future<void> _open(WidgetTester tester) async {
@@ -143,7 +195,22 @@ Future<void> _open(WidgetTester tester) async {
   await tester.pumpWidget(
     LingowanderApp(key: UniqueKey(), saveStore: MemoryCafeSaveStore()),
   );
+  await _confirmIfCardShown(tester);
   await _until(tester, find.textContaining(_openingEn));
+}
+
+Future<void> _confirmIfCardShown(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    if (find.byKey(const Key('skeleton-confirm')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('skeleton-confirm')));
+      await tester.pump();
+      return;
+    }
+    if (find.textContaining(_openingEn).evaluate().isNotEmpty) return;
+    if (find.byKey(const Key('cafe-dialogue')).evaluate().isNotEmpty) return;
+  }
+  fail('启动后既没有默认主角卡，也没有进入咖馆');
 }
 
 Future<void> _openSettings(WidgetTester tester) async {
