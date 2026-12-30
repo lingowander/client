@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:lingo_core/lingo_core.dart';
 import 'package:lingo_protocol/lingo_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../input/mock_mic.dart';
+import '../input/mock_mic_permission.dart';
 import '../save_sync/cafe_save.dart';
 import '../settings/language_settings.dart';
 import '../settings/settings_page.dart';
 import 'cafe_audio.dart';
 import 'cafe_bundle.dart';
 import 'cafe_chrome.dart';
+import 'cafe_debug_types.dart';
 import 'cafe_mock_language.dart';
 
 const _knownExpressions = <String>{
@@ -43,11 +45,18 @@ enum CafeTranslationMode {
 /// Full-screen cafe opening. The picture fills the window. Dialogue, the
 /// three inputs, and the local blip sit on top of it.
 class CafeOpeningPage extends StatefulWidget {
-  const CafeOpeningPage({super.key, this.mic, this.audio, this.saveStore});
+  const CafeOpeningPage({
+    super.key,
+    this.mic,
+    this.audio,
+    this.saveStore,
+    this.micPermission,
+  });
 
   final MockMic? mic;
   final CafeAudio? audio;
   final CafeSaveStore? saveStore;
+  final MockMicPermission? micPermission;
 
   @override
   State<CafeOpeningPage> createState() => _CafeOpeningPageState();
@@ -59,6 +68,10 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   late final MockMic _mic = widget.mic ?? MockMic();
   late final CafeAudio _audio = widget.audio ?? CafeAudio();
   late final CafeSaveStore _saves = widget.saveStore ?? defaultCafeSaveStore();
+  late final MockMicPermission _micPermission =
+      widget.micPermission ?? const MockMicPermission();
+
+  bool get _micGranted => _micPermission.granted;
 
   CafeSession? _session;
   PlayedTurn? _turn;
@@ -69,6 +82,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   var _resolved = false;
   var _holding = false;
   var _bootId = 0;
+  var _visualsVisible = true;
   var _translationMode = CafeTranslationMode.hold;
   String? _heldLineKey;
   String? _error;
@@ -76,10 +90,15 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   final LanguageSettings _settings = LanguageSettings();
   LangPair _scenePair = kDefaultLanguagePair;
   var _settingsOpen = false;
+  _CafeDebugTarget? _debugTarget;
 
   @override
   void initState() {
     super.initState();
+    if (kDebugMode) {
+      _debugTarget = _CafeDebugTarget(this);
+      CafeDebugHub.register(_debugTarget!);
+    }
     unawaited(applyCafeChrome());
     unawaited(_audio.load());
     _boot();
@@ -87,6 +106,8 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
 
   @override
   void dispose() {
+    final target = _debugTarget;
+    if (target != null) CafeDebugHub.unregister(target);
     _bootId++;
     _session?.close();
     _controller.dispose();
@@ -355,7 +376,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     }
   }
 
-  void _sendTyped() {
+  Future<void> _sendTyped() async {
     final turn = _turn;
     if (turn == null) return;
     final input = interpretPlayerInput(_controller.text, turn.output);
@@ -364,12 +385,15 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       selection: TextSelection.collapsed(offset: 0),
       composing: TextRange.empty,
     );
-    _submit(input);
-    _focus.requestFocus();
+    final pending = _submit(input);
+    if (mounted) _focus.requestFocus();
+    await pending;
   }
 
   Future<void> _voiceDown() async {
-    if (_holding || _busy || _resolved || _turn == null) return;
+    if (!_micGranted || _holding || _busy || _resolved || _turn == null) {
+      return;
+    }
     _holding = true;
     await _mic.down();
     if (!_holding || !mounted) return;
@@ -377,7 +401,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   }
 
   void _voiceUp() {
-    if (!_holding) return;
+    if (!_micGranted || !_holding) return;
     _holding = false;
     final turn = _turn;
     if (turn == null) return;
@@ -395,6 +419,94 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     _focus.requestFocus();
   }
 
+  void _ensurePlaying() {
+    if (_busy) throw CafeDebugReject('正在回合中');
+    if (_resolved) throw CafeDebugReject('这一场已经结束');
+    if (_turn == null || _session == null) {
+      throw CafeDebugReject(_error ?? '场面还没准备好');
+    }
+  }
+
+  _Choice _matchChoice(List<_Choice> choices, CafeDebugCommand command) {
+    final id = command.id;
+    if (id != null && id.isNotEmpty) {
+      for (final choice in choices) {
+        if (choice.id == id) return choice;
+      }
+      throw CafeDebugReject('没有这个选项');
+    }
+    final index = command.index;
+    if (index != null) {
+      if (index < 1 || index > choices.length) {
+        throw CafeDebugReject('没有这个选项');
+      }
+      return choices[index - 1];
+    }
+    final wanted = command.text?.trim();
+    if (wanted != null && wanted.isNotEmpty) {
+      for (final choice in choices) {
+        if (choice.text == wanted) return choice;
+      }
+      throw CafeDebugReject('没有这个选项');
+    }
+    throw CafeDebugReject('choice 需要 id、index 或 text');
+  }
+
+  Future<void> _performDebug(CafeDebugCommand command) async {
+    switch (command.action) {
+      case 'choice':
+        await _debugChoice(command);
+      case 'type':
+        await _debugType(command.text);
+      case 'number':
+        await _debugNumber(command);
+      case 'voice':
+        await _debugVoice();
+      case 'restart':
+        await _debugRestart();
+      default:
+        throw CafeDebugReject('未知动作 ${command.action}');
+    }
+    if (!mounted) throw CafeDebugReject('场面已经关掉');
+  }
+
+  Future<void> _debugChoice(CafeDebugCommand command) async {
+    _ensurePlaying();
+    final choice = _matchChoice(_choices(_turn!), command);
+    await _submit(choice.text);
+  }
+
+  Future<void> _debugType(String? text) async {
+    _ensurePlaying();
+    if (text == null || text.trim().isEmpty) {
+      throw CafeDebugReject('输入是空的');
+    }
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+      composing: TextRange.empty,
+    );
+    await _sendTyped();
+  }
+
+  Future<void> _debugNumber(CafeDebugCommand command) async {
+    final number = command.number;
+    if (number == null) throw CafeDebugReject('number 需要 n');
+    await _debugType('$number');
+  }
+
+  Future<void> _debugVoice() async {
+    _ensurePlaying();
+    await _voiceDown();
+    if (!_holding) throw CafeDebugReject('语音没有按下');
+    _voiceUp();
+  }
+
+  Future<void> _debugRestart() async {
+    if (_busy) throw CafeDebugReject('正在回合中');
+    await _restart();
+  }
+
   @override
   Widget build(BuildContext context) {
     final turn = _turn;
@@ -408,21 +520,28 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
           SafeArea(
             child: Stack(
               children: [
-                const Positioned(
+                Positioned(
                   left: 12,
                   top: 8,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: _dialogueColor,
-                      borderRadius: BorderRadius.all(Radius.circular(8)),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _dialogueColor,
+                          borderRadius: BorderRadius.all(Radius.circular(8)),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Text('星猫咖馆', key: Key('cafe-place')),
+                        ),
                       ),
-                      child: Text('星猫咖馆', key: Key('cafe-place')),
-                    ),
+                      const SizedBox(width: 8),
+                      _visualsToggle(),
+                    ],
                   ),
                 ),
                 Positioned(right: 12, top: 8, child: _translationModeBar()),
@@ -452,7 +571,31 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     );
   }
 
+  Widget _visualsToggle() {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: _dialogueColor,
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      child: TextButton(
+        key: const Key('cafe-visuals-toggle'),
+        onPressed: () => setState(() => _visualsVisible = !_visualsVisible),
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: const Color(0xFFF7F1E6),
+        ),
+        child: Text(_visualsVisible ? '关闭画面' : '打开画面'),
+      ),
+    );
+  }
+
   Widget _stage(PlayedTurn? turn) {
+    if (!_visualsVisible) {
+      return const ColoredBox(key: Key('cafe-stage'), color: Color(0xFF000000));
+    }
     final expression = turn == null ? 'smile' : _spriteExpression(turn);
     return Stack(
       key: const Key('cafe-stage'),
@@ -602,7 +745,9 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                             focusNode: _focus,
                             enabled: !_busy,
                             textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _sendTyped(),
+                            onSubmitted: (_) {
+                              unawaited(_sendTyped());
+                            },
                             decoration: const InputDecoration(
                               hintText: '打字，或输入选项序号',
                               isDense: true,
@@ -612,7 +757,11 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                         const SizedBox(width: 8),
                         FilledButton(
                           key: const Key('cafe-send'),
-                          onPressed: _busy ? null : _sendTyped,
+                          onPressed: _busy
+                              ? null
+                              : () {
+                                  unawaited(_sendTyped());
+                                },
                           child: const Text('发送'),
                         ),
                       ],
@@ -622,12 +771,18 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                     padding: const EdgeInsets.only(top: 8, right: 8),
                     child: Listener(
                       key: const Key('cafe-voice'),
-                      onPointerDown: (_) => _voiceDown(),
-                      onPointerUp: (_) => _voiceUp(),
-                      onPointerCancel: (_) => _voiceUp(),
+                      onPointerDown: _micGranted
+                          ? (_) {
+                              unawaited(_voiceDown());
+                            }
+                          : null,
+                      onPointerUp: _micGranted ? (_) => _voiceUp() : null,
+                      onPointerCancel: _micGranted ? (_) => _voiceUp() : null,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: _holding
+                          color: !_micGranted
+                              ? const Color(0xFF3A4548)
+                              : _holding
                               ? const Color(0xFF8C3A3A)
                               : const Color(0xFF245C66),
                           borderRadius: const BorderRadius.all(
@@ -637,7 +792,13 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                         child: SizedBox(
                           height: 44,
                           child: Center(
-                            child: Text(_holding ? '松开填入' : '按住说话（mock）'),
+                            child: Text(
+                              !_micGranted
+                                  ? '按住说话（已停用）'
+                                  : _holding
+                                  ? '松开填入'
+                                  : '按住说话（mock）',
+                            ),
                           ),
                         ),
                       ),
@@ -646,9 +807,14 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4, right: 8),
                     child: Text(
-                      _voiceStatus ?? '语音不使用麦克风，也不做识别。松开后把 mock 文本填进输入框，改完再发送。',
+                      !_micGranted
+                          ? kMockMicDeniedNote
+                          : _voiceStatus ??
+                                '语音不使用麦克风，也不做识别。松开后把 mock 文本填进输入框，改完再发送。',
                       key: Key(
-                        _voiceStatus == null
+                        !_micGranted
+                            ? 'cafe-mic-denied'
+                            : _voiceStatus == null
                             ? 'cafe-voice-note'
                             : 'cafe-voice-status',
                       ),
@@ -812,6 +978,17 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       onLongPressCancel: () => setState(() => _heldLineKey = null),
       child: body,
     );
+  }
+}
+
+class _CafeDebugTarget implements CafeDebugTarget {
+  _CafeDebugTarget(this._state);
+
+  final _CafeOpeningPageState _state;
+
+  @override
+  Future<void> perform(CafeDebugCommand command) {
+    return _state._performDebug(command);
   }
 }
 

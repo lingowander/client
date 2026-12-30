@@ -399,6 +399,8 @@ Future<void> _open(WidgetTester tester, {CafeAudio? audio}) async {
       saveStore: MemoryCafeSaveStore(),
     ),
   );
+  await _until(tester, find.byKey(const Key('skeleton-confirm')));
+  await tester.tap(find.byKey(const Key('skeleton-confirm')));
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
