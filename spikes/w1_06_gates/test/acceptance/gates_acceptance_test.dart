@@ -285,17 +285,6 @@ void main() {
       final status = tester
           .widget<Text>(find.byKey(const Key('gate2-status')))
           .data!;
-      final stuck = mic.recording || status == '录音中';
-      if (stuck) {
-        markTestSkipped(
-          '已知问题 P2-W1-06-SHORT-HOLD。'
-          '按住 10ms 后松开（启动延迟 80ms），延迟结束时状态仍是「$status」，'
-          'recording=${mic.recording}。按钮文案已回到「按住录音」，'
-          '但 MockMic 仍标记在录音，验收判据被后到的 setState 盖掉。'
-          '期望：松开后 recording 为 false，状态是带 pass: 的判据行，而不是「录音中」。',
-        );
-        return;
-      }
       expect(mic.recording, isFalse);
       expect(status, isNot('录音中'));
       expect(status, contains('pass:'));

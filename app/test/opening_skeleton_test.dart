@@ -2,6 +2,7 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingowander/features/save_sync/cafe_save.dart';
 import 'package:lingowander/features/story/opening_skeleton_page.dart';
 import 'package:lingowander/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,8 +75,10 @@ Future<void> _pumpApp(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(LingowanderApp(key: UniqueKey()));
-  await tester.pump();
+  await tester.pumpWidget(
+    LingowanderApp(key: UniqueKey(), saveStore: MemoryCafeSaveStore()),
+  );
+  await _until(tester, find.byKey(const Key('skeleton-confirm')));
 }
 
 Future<void> _until(WidgetTester tester, Finder finder) async {
