@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-import 'language_pair.dart';
+import 'package:lingo_protocol/lingo_protocol.dart';
 
 /// 一次写入某个语言对档案的占位信号。
 ///
@@ -8,7 +8,7 @@ import 'language_pair.dart';
 final class LearningSignal {
   const LearningSignal({required this.pair, required this.marker});
 
-  final LanguagePair pair;
+  final LangPair pair;
   final String marker;
 
   @override
@@ -45,13 +45,13 @@ final class ProfileSnapshot {
   String toString() => 'ProfileSnapshot($markers)';
 }
 
-/// 按（源语言，目标语言）分桶的学习档案。
+/// 按（src，tgt）分桶的学习档案。
 ///
-/// 纯游戏对（源语言等于目标语言）不得产生档案。
+/// 纯游戏对（src 等于 tgt）不得产生档案。
 /// 一个桶的快照只能由发给该桶的信号决定。
 abstract interface class LearningProfileStore {
   void apply(LearningSignal signal);
 
   /// 该语言对还没有学习档案时返回 null。纯游戏对始终返回 null。
-  ProfileSnapshot? snapshotFor(LanguagePair pair);
+  ProfileSnapshot? snapshotFor(LangPair pair);
 }

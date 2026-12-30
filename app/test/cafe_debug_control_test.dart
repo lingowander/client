@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingowander/features/save_sync/cafe_save.dart';
 import 'package:lingowander/features/story/cafe_debug_control.dart';
 import 'package:lingowander/features/story/cafe_debug_listener.dart';
 import 'package:lingowander/main.dart';
@@ -263,7 +264,7 @@ void main() {
     expect(find.byKey(const Key('cafe-field')), findsOneWidget);
   });
 
-  testWidgets('mock voice submits through the same hold-to-talk path', (
+  testWidgets('mock voice fills the field through the same hold-to-talk path', (
     tester,
   ) async {
     final control = await _listen(tester);
@@ -271,14 +272,31 @@ void main() {
 
     final voice = await _act(tester, control, {'action': 'voice'});
     _expectAck(voice, 'voice');
-    await _until(tester, find.textContaining('你：An iced latte, please.'));
+    await tester.pump();
+    expect(_fieldText(tester), 'An iced latte, please.');
+    expect(
+      find.textContaining('Morning. The window seat is free'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Do you want anything else'), findsNothing);
+    expect(find.textContaining('你：'), findsNothing);
     expect(find.textContaining('mock 识别'), findsOneWidget);
+
+    await _send(tester);
+    await _until(tester, find.textContaining('你：An iced latte, please.'));
+    await _until(tester, find.textContaining('Do you want anything else'));
 
     await _act(tester, control, {'action': 'choice', 'index': 1});
     await _until(tester, find.textContaining('Iced latte, no sugar'));
 
     final closing = await _act(tester, control, {'action': 'voice'});
     _expectAck(closing, 'voice');
+    await tester.pump();
+    expect(_fieldText(tester), 'Thanks.');
+    expect(find.textContaining('你：Thanks.'), findsNothing);
+    expect(find.byKey(const Key('cafe-done')), findsNothing);
+
+    await _send(tester);
     await _until(tester, find.textContaining('你：Thanks.'));
     await _until(tester, find.byKey(const Key('cafe-done')));
   });
@@ -381,8 +399,23 @@ Future<void> _open(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(LingowanderApp(key: UniqueKey()));
+  await tester.pumpWidget(
+    LingowanderApp(key: UniqueKey(), saveStore: MemoryCafeSaveStore()),
+  );
   await _until(tester, find.textContaining('Morning. The window seat is free'));
+}
+
+Future<void> _send(WidgetTester tester) async {
+  final send = find.byKey(const Key('cafe-send'));
+  await tester.ensureVisible(send);
+  await tester.tap(send);
+}
+
+String _fieldText(WidgetTester tester) {
+  return tester
+      .widget<TextField>(find.byKey(const Key('cafe-field')))
+      .controller!
+      .text;
 }
 
 Future<void> _until(WidgetTester tester, Finder finder) async {

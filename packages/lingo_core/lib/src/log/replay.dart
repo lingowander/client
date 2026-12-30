@@ -16,7 +16,8 @@ String transcriptFromRecords(List<Map<String, dynamic>> records) {
   for (final record in records) {
     if (record['record'] != 'turn') continue;
     final player = record['player_input'];
-    if (player is String && player.isNotEmpty) {
+    final index = record['turn_index'];
+    if (player is String && (player.isNotEmpty || index != 0)) {
       buffer
         ..writeln('You: $player')
         ..writeln();
