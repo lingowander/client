@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingowander/features/save_sync/cafe_save.dart';
 import 'package:lingowander/features/story/cafe_audio.dart';
 import 'package:lingowander/features/story/cafe_chrome.dart';
 import 'package:lingowander/main.dart';
@@ -362,7 +363,13 @@ Future<void> _open(WidgetTester tester, {CafeAudio? audio}) async {
   addTearDown(tester.view.resetDevicePixelRatio);
   // A fresh key so each test mounts a new session. pumpWidget reuses State
   // when the root widget type and key stay the same.
-  await tester.pumpWidget(LingowanderApp(key: UniqueKey(), audio: audio));
+  await tester.pumpWidget(
+    LingowanderApp(
+      key: UniqueKey(),
+      audio: audio,
+      saveStore: MemoryCafeSaveStore(),
+    ),
+  );
   await _until(tester, find.textContaining('Morning. The window seat is free'));
 }
 
