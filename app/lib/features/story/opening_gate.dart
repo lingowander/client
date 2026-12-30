@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../input/mock_mic_permission.dart';
 import '../save_sync/cafe_save.dart';
 import 'cafe_audio.dart';
 import 'cafe_opening_page.dart';
@@ -16,10 +17,16 @@ import 'opening_skeleton_page.dart';
 /// the default card still appears. Confirmation is kept only in memory.
 /// This version does not persist the skeleton.
 class OpeningGate extends StatefulWidget {
-  const OpeningGate({super.key, this.audio, this.saveStore});
+  const OpeningGate({
+    super.key,
+    this.audio,
+    this.saveStore,
+    this.micPermission,
+  });
 
   final CafeAudio? audio;
   final CafeSaveStore? saveStore;
+  final MockMicPermission? micPermission;
 
   @override
   State<OpeningGate> createState() => _OpeningGateState();
@@ -64,6 +71,10 @@ class _OpeningGateState extends State<OpeningGate> {
         onConfirm: () => setState(() => _confirmed = true),
       );
     }
-    return CafeOpeningPage(audio: widget.audio, saveStore: widget.saveStore);
+    return CafeOpeningPage(
+      audio: widget.audio,
+      saveStore: widget.saveStore,
+      micPermission: widget.micPermission,
+    );
   }
 }
