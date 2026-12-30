@@ -4,15 +4,19 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:lingo_core/lingo_core.dart';
+import 'package:lingo_protocol/lingo_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../input/mock_mic.dart';
 import '../input/mock_mic_permission.dart';
 import '../save_sync/cafe_save.dart';
+import '../settings/language_settings.dart';
+import '../settings/settings_page.dart';
 import 'cafe_audio.dart';
 import 'cafe_bundle.dart';
 import 'cafe_chrome.dart';
 import 'cafe_debug_types.dart';
+import 'cafe_mock_language.dart';
 
 const _knownExpressions = <String>{
   'neutral',
@@ -72,6 +76,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   CafeSession? _session;
   PlayedTurn? _turn;
   PlayedTurn? _cued;
+  final List<PlayedTurn> _rawHistory = [];
   final List<PlayedTurn> _history = [];
   var _busy = false;
   var _resolved = false;
@@ -82,6 +87,9 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
   String? _heldLineKey;
   String? _error;
   String? _voiceStatus;
+  final LanguageSettings _settings = LanguageSettings();
+  LangPair _scenePair = kDefaultLanguagePair;
+  var _settingsOpen = false;
   _CafeDebugTarget? _debugTarget;
 
   @override
@@ -161,13 +169,23 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
         return true;
       }
       if (played.resolved) await session.finish('resolved');
+      // Language settings are not in the save. A restored run starts from the
+      // default pair, matching the English mock lines already on disk.
+      _scenePair = _settings.selectedPair;
+      final shown = [
+        for (var i = 0; i < history.length; i++)
+          localizeCafeTurn(history[i], pair: _scenePair, turnIndex: i),
+      ];
       setState(() {
         _session = session;
-        _turn = played;
-        _cued = played;
-        _history
+        _turn = shown.last;
+        _cued = shown.last;
+        _rawHistory
           ..clear()
           ..addAll(history);
+        _history
+          ..clear()
+          ..addAll(shown);
         _resolved = played.resolved;
         _error = null;
         _busy = false;
@@ -186,30 +204,37 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       await session.close();
       return;
     }
+    // A fresh boot is the start of a scene, including 「再开一局」.
+    _scenePair = _settings.selectedPair;
     final opening = await session.open();
     if (id != _bootId || !mounted) {
       await session.finish('incomplete');
       return;
     }
+    final shown = localizeCafeTurn(opening, pair: _scenePair, turnIndex: 0);
     setState(() {
       _session = session;
-      _turn = opening;
-      _history
+      _turn = shown;
+      _rawHistory
         ..clear()
         ..add(opening);
-      _resolved = opening.resolved;
+      _history
+        ..clear()
+        ..add(shown);
+      _resolved = shown.resolved;
       _error = null;
       _busy = false;
       _voiceStatus = null;
     });
-    _cue(opening);
+    _cue(shown);
     await _persist();
   }
 
   Future<void> _persist() async {
-    if (_history.isEmpty) return;
+    if (_rawHistory.isEmpty) return;
     try {
-      await _saves.save(CafeOpeningSave.fromHistory(_history));
+      // Save the mock lines the session produced, so restore can replay them.
+      await _saves.save(CafeOpeningSave.fromHistory(_rawHistory));
     } catch (_) {
       // Local progress is best-effort. The scene keeps going.
     }
@@ -225,6 +250,7 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
     setState(() {
       _turn = null;
       _cued = null;
+      _rawHistory.clear();
       _history.clear();
       _resolved = false;
       _error = null;
@@ -317,13 +343,22 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
       _error = null;
     });
     try {
-      final played = await session.submit(trimmed);
+      if (_settings.effectiveFrom == EffectiveFrom.nextLine) {
+        _scenePair = _settings.selectedPair;
+      }
+      final raw = await session.submit(trimmed);
+      final played = localizeCafeTurn(
+        raw,
+        pair: _scenePair,
+        turnIndex: _rawHistory.length,
+      );
       if (!mounted) {
         if (played.resolved) await session.finish('resolved');
         return;
       }
       setState(() {
         _turn = played;
+        _rawHistory.add(raw);
         _history.add(played);
         _resolved = played.resolved;
         _busy = false;
@@ -517,6 +552,17 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                     alignment: Alignment.bottomCenter,
                     child: _dialogue(turn),
                   ),
+                if (_settingsOpen)
+                  SettingsPage(
+                    settings: _settings,
+                    onPairSelected: (pair) {
+                      setState(() => _settings.selectedPair = pair);
+                    },
+                    onEffectiveFromSelected: (value) {
+                      setState(() => _settings.effectiveFrom = value);
+                    },
+                    onClose: () => setState(() => _settingsOpen = false),
+                  ),
               ],
             ),
           ),
@@ -625,6 +671,11 @@ class _CafeOpeningPageState extends State<CafeOpeningPage> {
                       ),
                     ),
                     const Spacer(),
+                    TextButton(
+                      key: const Key('cafe-settings'),
+                      onPressed: () => setState(() => _settingsOpen = true),
+                      child: const Text('设置'),
+                    ),
                     TextButton(
                       key: const Key('cafe-sound'),
                       onPressed: () => unawaited(_audio.playAdvance()),
